@@ -791,3 +791,203 @@ footer {
     .main-content { margin-left: 0 !important; padding: 1rem !important; }
     .card { box-shadow: none !important; border: 1px solid #ddd !important; }
 }
+
+/* ── ACHIEVEMENTS ── */
+.achievements-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+    gap: 0.75rem;
+    padding: 0.5rem 0;
+}
+
+.achievement-badge {
+    text-align: center;
+    padding: 0.9rem 0.5rem;
+    border-radius: 12px;
+    border: 1px solid var(--border);
+    transition: all 0.3s;
+    cursor: default;
+}
+
+.achievement-badge.earned {
+    background: rgba(99,102,241,0.1);
+    border-color: rgba(99,102,241,0.3);
+    box-shadow: 0 4px 15px rgba(99,102,241,0.15);
+}
+
+.achievement-badge.locked {
+    background: rgba(255,255,255,0.02);
+    opacity: 0.4;
+    filter: grayscale(1);
+}
+
+.achievement-badge.earned:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 8px 25px rgba(99,102,241,0.25);
+}
+
+.badge-icon { font-size: 1.8rem; margin-bottom: 0.4rem; }
+.badge-title { font-size: 0.72rem; font-weight: 700; color: var(--light); }
+.badge-desc { font-size: 0.65rem; color: var(--gray); margin-top: 0.2rem; }
+
+/* ── LIGHT MODE ── */
+body.light-mode {
+    --darker: #f1f5f9;
+    --dark: #ffffff;
+    --card-bg: rgba(255,255,255,0.9);
+    --light: #0f172a;
+    --gray: #475569;
+    --gray-dark: #64748b;
+    --border: rgba(99,102,241,0.2);
+    background: #f1f5f9;
+    color: #0f172a;
+}
+
+body.light-mode .sidebar {
+    background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
+    border-right-color: rgba(99,102,241,0.15);
+}
+
+body.light-mode .nav-links a { color: #475569; }
+body.light-mode .nav-links a:hover { color: var(--primary); background: rgba(99,102,241,0.08); }
+body.light-mode .nav-links a.active { color: var(--primary); }
+body.light-mode .logo-text { -webkit-text-fill-color: var(--primary); background: none; }
+
+body.light-mode .card {
+    background: rgba(255,255,255,0.95);
+    border-color: rgba(99,102,241,0.15);
+    box-shadow: 0 2px 12px rgba(0,0,0,0.06);
+}
+
+body.light-mode .stat-card {
+    background: rgba(255,255,255,0.95);
+    box-shadow: 0 2px 12px rgba(0,0,0,0.06);
+}
+
+body.light-mode input,
+body.light-mode select,
+body.light-mode textarea {
+    background: rgba(241,245,249,0.8);
+    border-color: rgba(99,102,241,0.2);
+    color: #0f172a;
+}
+
+body.light-mode .stat-value { color: #0f172a; }
+body.light-mode .card-title { color: #0f172a; }
+body.light-mode .header h1  { color: #0f172a; }
+body.light-mode body::before { opacity: 0.3; }
+
+/* ── MACRO PROGRESS BARS ── */
+.macro-bars { display: flex; flex-direction: column; gap: 0.75rem; margin-top: 1rem; }
+.macro-row { display: flex; align-items: center; gap: 0.75rem; }
+.macro-label { width: 80px; font-size: 0.8rem; color: var(--gray); font-weight: 500; }
+.macro-bar-wrap { flex: 1; height: 8px; background: rgba(255,255,255,0.07); border-radius: 99px; overflow: hidden; }
+.macro-bar { height: 100%; border-radius: 99px; transition: width 0.8s cubic-bezier(0.4,0,0.2,1); }
+.macro-bar.calories { background: var(--gradient-primary); }
+.macro-bar.protein  { background: var(--gradient-success); }
+.macro-bar.carbs    { background: var(--gradient-warning); }
+.macro-bar.fat      { background: var(--gradient-danger); }
+.macro-value { width: 90px; font-size: 0.78rem; color: var(--gray); text-align: right; }
+
+/* ── WORKOUT TEMPLATE CARDS ── */
+.template-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+    gap: 0.75rem;
+    margin-bottom: 1.25rem;
+}
+
+.template-card {
+    padding: 1rem;
+    border-radius: 12px;
+    border: 1px solid var(--border);
+    background: rgba(255,255,255,0.03);
+    cursor: pointer;
+    transition: all 0.25s;
+    text-align: center;
+}
+
+.template-card:hover {
+    background: rgba(99,102,241,0.1);
+    border-color: rgba(99,102,241,0.3);
+    transform: translateY(-2px);
+}
+
+.template-card .template-icon { font-size: 1.8rem; margin-bottom: 0.5rem; }
+.template-card .template-name { font-size: 0.85rem; font-weight: 600; }
+.template-card .template-desc { font-size: 0.72rem; color: var(--gray); margin-top: 0.25rem; }
+
+/* ── PERSONAL RECORDS ── */
+.pr-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+    gap: 0.75rem;
+}
+
+.pr-card {
+    padding: 1rem;
+    border-radius: 12px;
+    border: 1px solid var(--border);
+    background: rgba(255,255,255,0.03);
+    text-align: center;
+}
+
+.pr-value { font-size: 1.4rem; font-weight: 800; color: var(--warning); }
+.pr-label { font-size: 0.75rem; color: var(--gray); margin-top: 0.25rem; }
+.pr-date  { font-size: 0.68rem; color: var(--gray-dark); margin-top: 0.2rem; }
+
+/* ── MEAL PLAN CALENDAR ── */
+.meal-calendar {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 0.5rem;
+    margin-top: 1rem;
+}
+
+.meal-day {
+    padding: 0.75rem 0.5rem;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: rgba(255,255,255,0.02);
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.2s;
+    min-height: 80px;
+}
+
+.meal-day:hover { background: rgba(99,102,241,0.08); border-color: rgba(99,102,241,0.25); }
+.meal-day.today { border-color: var(--primary); background: rgba(99,102,241,0.1); }
+.meal-day-name  { font-size: 0.7rem; color: var(--gray); font-weight: 600; text-transform: uppercase; }
+.meal-day-num   { font-size: 1.1rem; font-weight: 700; margin: 0.25rem 0; }
+.meal-day-dot   { width: 6px; height: 6px; border-radius: 50%; background: var(--success); margin: 0 auto; }
+
+/* ── NOTIFICATION BADGE ── */
+.notif-badge {
+    position: absolute;
+    top: -4px; right: -4px;
+    width: 16px; height: 16px;
+    background: var(--danger);
+    border-radius: 50%;
+    font-size: 0.6rem;
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 700;
+}
+
+/* ── CALORIE RING ── */
+.calorie-ring-wrap {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 1rem 0;
+    position: relative;
+}
+
+.calorie-ring-wrap canvas { max-width: 160px; }
+
+.calorie-ring-center {
+    position: absolute;
+    text-align: center;
+}
+
+.calorie-ring-center .ring-value { font-size: 1.4rem; font-weight: 800; color: var(--light); }
+.calorie-ring-center .ring-label { font-size: 0.72rem; color: var(--gray); }
