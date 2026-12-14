@@ -2,6 +2,8 @@
   "scripts": {
     "start": "node app.js",
     "dev": "nodemon app.js",
+    "client": "npm run dev --prefix client",
+    "build:client": "npm run build --prefix client",
     "build": "echo 'Build complete'",
     "test": "node test-registration.js"
   },

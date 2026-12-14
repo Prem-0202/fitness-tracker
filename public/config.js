@@ -1,5 +1,3 @@
-// When served by Express (merged project), use relative path.
-// Falls back to absolute URL only if opened standalone.
-const API_BASE = (window.location.hostname === 'localhost' || window.location.hostname !== '')
-  ? ''   // same-server: use relative paths like /api/auth/login
+const API_BASE = (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')
+  ? 'http://localhost:3000'
   : 'https://fitness-tracker-x15u.onrender.com';
