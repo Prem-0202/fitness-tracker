@@ -22,7 +22,9 @@ const connectDB = async () => {
       connectTimeoutMS: 30000,
       maxPoolSize: 10,
       minPoolSize: 1,
-      family: 4,
+      tls: true,
+      authSource: 'admin',
+      directConnection: false,
     });
 
     console.log('MongoDB Connected Successfully!');
