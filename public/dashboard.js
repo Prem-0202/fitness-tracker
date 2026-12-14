@@ -1,109 +1,155 @@
-// Dashboard functionality with API integration
+let healthChart = null;
+
 async function fetchDashboardData() {
     try {
-        const token = localStorage.getItem('authToken');
-        if (!token) return;
-        
-        const response = await fetch('https://fitness-tracker-x15u.onrender.com/api/users/dashboard', {
-            method: 'GET',
-            headers: {
-                'Authorization': `Bearer ${token}`,
-                'Content-Type': 'application/json'
+        const [dashRes, workoutRes] = await Promise.all([
+            UserManager.apiGet('/api/users/dashboard'),
+            UserManager.apiGet('/api/workouts')
+        ]);
+
+        const user = dashRes.success ? dashRes.data.user : UserManager.getUserData();
+        const weeklyStats = dashRes.success ? dashRes.data.weeklyStats : {};
+        const workouts = workoutRes.success ? workoutRes.data : [];
+
+        // Update header
+        const nameEl   = document.getElementById('user-name');
+        const emailEl  = document.getElementById('user-email');
+        const avatarEl = document.getElementById('user-avatar');
+        if (user) {
+            if (nameEl)   nameEl.textContent   = user.name || 'User';
+            if (emailEl)  emailEl.textContent  = user.email || '';
+            if (avatarEl) avatarEl.textContent = (user.name||'U').split(' ').map(n=>n[0]).join('').toUpperCase().slice(0,2);
+        }
+
+        // Streak
+        const streak = UserManager.updateStreak();
+        const streakEl = document.getElementById('streak-count');
+        if (streakEl) streakEl.textContent = streak;
+
+        // BMI
+        if (user && user.weight && user.height) {
+            const h = user.height / 100;
+            const bmi = (user.weight / (h * h)).toFixed(1);
+            const bmiEl = document.getElementById('bmi-value');
+            if (bmiEl) {
+                bmiEl.textContent = bmi;
+                const cat = bmi < 18.5 ? 'Underweight' : bmi < 25 ? 'Normal' : bmi < 30 ? 'Overweight' : 'Obese';
+                const catEl = document.getElementById('bmi-category');
+                if (catEl) catEl.textContent = cat;
             }
-        });
-        
-        const result = await response.json();
-        if (result.success) {
-            updateDashboardStats(result.data);
-        } else {
-            // Fallback to localStorage
-            updateDashboardStatsFromLocal();
         }
-    } catch (error) {
-        console.error('Error fetching dashboard data:', error);
-        // Fallback to localStorage
-        updateDashboardStatsFromLocal();
-    }
-}
 
-function updateDashboardStats(apiData) {
-    if (apiData) {
-        // Update from API data
-        const { user, weeklyStats } = apiData;
-        
-        // Update user info in header
-        if (user.name) {
-            document.getElementById('user-name').textContent = user.name;
-            document.getElementById('user-email').textContent = user.fitnessGoals || 'Fitness Goal';
-            document.getElementById('user-avatar').textContent = user.name.split(' ').map(n => n[0]).join('').toUpperCase();
-        }
-        
-        // Update stats from API
-        document.getElementById('dashboard-burned').textContent = weeklyStats.totalCaloriesBurned || 0;
-        
-        // Set daily calorie target
-        const dailyTarget = user.dailyCalorieTarget || 2000;
-        localStorage.setItem('dailyCalorieTarget', dailyTarget);
-        
-        // Update health score based on activity
-        const workoutsCompleted = weeklyStats.workoutsCompleted || 0;
-        const healthScore = Math.min(82 + (workoutsCompleted * 2), 100);
-        document.getElementById('health-score').textContent = healthScore;
-        
-        // Get other stats from localStorage (nutrition, hydration)
+        // Calories consumed (from localStorage)
         const totalCalories = parseInt(localStorage.getItem('totalCalories')) || 0;
+        const dailyTarget   = user?.dailyCalorieTarget || 2000;
+        const calEl = document.getElementById('dashboard-calories');
+        if (calEl) calEl.textContent = totalCalories.toLocaleString();
+        const targetEl = document.getElementById('calorie-target');
+        if (targetEl) targetEl.textContent = `Target: ${dailyTarget.toLocaleString()}`;
+
+        // Calories burned
+        const totalBurned = workouts.reduce((s, w) => s + (w.caloriesBurned || 0), 0);
+        const burnEl = document.getElementById('dashboard-burned');
+        if (burnEl) burnEl.textContent = totalBurned.toLocaleString();
+
+        // Water
         const waterCount = parseInt(localStorage.getItem('waterCount')) || 0;
-        
-        document.getElementById('dashboard-calories').textContent = totalCalories;
-        document.getElementById('dashboard-water').textContent = `${waterCount}/8`;
-        
-        // Update calorie target display
-        const calorieChange = document.querySelector('#dashboard .stat-change');
-        if (calorieChange) {
-            calorieChange.textContent = `Target: ${dailyTarget.toLocaleString()}`;
-        }
-    } else {
-        updateDashboardStatsFromLocal();
+        const waterEl = document.getElementById('dashboard-water');
+        if (waterEl) waterEl.textContent = `${waterCount}/8`;
+        const waterPct = document.getElementById('water-pct');
+        if (waterPct) waterPct.textContent = `${Math.round((waterCount/8)*100)}% of daily goal`;
+
+        // Health score
+        const workoutsThisWeek = weeklyStats?.workoutsCompleted || workouts.filter(w => {
+            const d = new Date(w.date || w.createdAt);
+            return (Date.now() - d) < 7 * 86400000;
+        }).length;
+        const nutritionScore = Math.min((totalCalories / dailyTarget) * 30, 30);
+        const hydrationScore = Math.min((waterCount / 8) * 20, 20);
+        const workoutScore   = Math.min(workoutsThisWeek * 10, 50);
+        const healthScore    = Math.round(nutritionScore + hydrationScore + workoutScore);
+        const scoreEl = document.getElementById('health-score');
+        if (scoreEl) scoreEl.textContent = healthScore;
+
+        // Achievements
+        const badges = UserManager.checkAchievements();
+        renderAchievements(badges);
+
+        // Chart with real data
+        updateHealthChart(workouts);
+
+        // Recent workouts
+        renderRecentWorkouts(workouts.slice(0, 5));
+
+    } catch (err) {
+        console.error('Dashboard error:', err);
     }
 }
 
-function updateDashboardStatsFromLocal() {
-    // Fallback: Get data from localStorage
-    const totalCalories = parseInt(localStorage.getItem('totalCalories')) || 0;
-    const totalBurned = parseInt(localStorage.getItem('totalBurned')) || 0;
-    const waterCount = parseInt(localStorage.getItem('waterCount')) || 0;
-    const healthScore = parseInt(localStorage.getItem('healthScore')) || 82;
-
-    // Update dashboard display
-    document.getElementById('dashboard-calories').textContent = totalCalories;
-    document.getElementById('dashboard-burned').textContent = totalBurned;
-    document.getElementById('dashboard-water').textContent = `${waterCount}/8`;
-    document.getElementById('health-score').textContent = healthScore;
+function renderRecentWorkouts(workouts) {
+    const el = document.getElementById('recent-workouts');
+    if (!el) return;
+    if (!workouts.length) { el.innerHTML = '<p style="color:var(--gray);text-align:center;padding:1rem;">No workouts yet. <a href="fitness.html">Log your first!</a></p>'; return; }
+    el.innerHTML = workouts.map(w => `
+        <li>
+            <div>
+                <div style="font-weight:600;">${w.name || 'Workout'}</div>
+                <div style="font-size:0.8rem;color:var(--gray);">${w.type} • ${w.duration} min • ${new Date(w.date||w.createdAt).toLocaleDateString()}</div>
+            </div>
+            <span style="font-weight:600;color:var(--success);">${w.caloriesBurned} cal</span>
+        </li>
+    `).join('');
 }
 
-// Initialize dashboard chart
-function initDashboardChart() {
-    const ctx = document.getElementById('health-chart').getContext('2d');
-    new Chart(ctx, {
+function renderAchievements(badges) {
+    const el = document.getElementById('achievements-grid');
+    if (!el) return;
+    el.innerHTML = badges.map(b => `
+        <div class="achievement-badge ${b.earned ? 'earned' : 'locked'}" title="${b.desc}">
+            <div class="badge-icon">${b.icon}</div>
+            <div class="badge-title">${b.title}</div>
+            <div class="badge-desc">${b.desc}</div>
+        </div>
+    `).join('');
+}
+
+function updateHealthChart(workouts) {
+    const ctx = document.getElementById('health-chart');
+    if (!ctx) return;
+
+    const days = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+    const today = new Date().getDay();
+    const labels = days.map((_, i) => days[(today - 6 + i + 7) % 7]);
+
+    // Build burned calories per day from real workouts
+    const burnedByDay = new Array(7).fill(0);
+    workouts.forEach(w => {
+        const d = new Date(w.date || w.createdAt);
+        const diff = Math.floor((Date.now() - d) / 86400000);
+        if (diff >= 0 && diff < 7) burnedByDay[6 - diff] += (w.caloriesBurned || 0);
+    });
+
+    const caloriesConsumed = [1800,1950,2100,1900,2200,1700, parseInt(localStorage.getItem('totalCalories'))||0];
+
+    if (healthChart) healthChart.destroy();
+    healthChart = new Chart(ctx, {
         type: 'line',
         data: {
-            labels: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
+            labels,
             datasets: [
                 {
                     label: 'Calories Consumed',
-                    data: [1800, 1950, 2100, 1900, 2200, 1700, 2000],
-                    borderColor: '#2563eb',
-                    backgroundColor: 'rgba(37, 99, 235, 0.1)',
-                    tension: 0.3,
-                    fill: true
+                    data: caloriesConsumed,
+                    borderColor: '#6366f1',
+                    backgroundColor: 'rgba(99,102,241,0.1)',
+                    tension: 0.4, fill: true, pointRadius: 4
                 },
                 {
                     label: 'Calories Burned',
-                    data: [350, 420, 380, 450, 500, 300, 400],
-                    borderColor: '#ef4444',
-                    backgroundColor: 'rgba(239, 68, 68, 0.1)',
-                    tension: 0.3,
-                    fill: true
+                    data: burnedByDay,
+                    borderColor: '#10b981',
+                    backgroundColor: 'rgba(16,185,129,0.1)',
+                    tension: 0.4, fill: true, pointRadius: 4
                 }
             ]
         },
@@ -111,61 +157,19 @@ function initDashboardChart() {
             responsive: true,
             maintainAspectRatio: false,
             plugins: {
-                legend: {
-                    labels: { color: '#f8fafc' }
-                }
+                legend: { labels: { color: '#f8fafc', font: { size: 12 } } },
+                tooltip: { mode: 'index', intersect: false }
             },
             scales: {
-                y: {
-                    ticks: { color: '#94a3b8' },
-                    grid: { color: 'rgba(255, 255, 255, 0.1)' }
-                },
-                x: {
-                    ticks: { color: '#94a3b8' },
-                    grid: { color: 'rgba(255, 255, 255, 0.1)' }
-                }
+                y: { ticks: { color: '#94a3b8' }, grid: { color: 'rgba(255,255,255,0.06)' } },
+                x: { ticks: { color: '#94a3b8' }, grid: { color: 'rgba(255,255,255,0.06)' } }
             }
         }
     });
 }
 
-// Simple auth check
-function checkAuth() {
-    const authToken = localStorage.getItem('authToken');
-    if (!authToken) {
-        window.location.href = 'signin.html';
-        return false;
-    }
-    return true;
-}
-
-// Load user profile for header
-async function loadUserProfile() {
-    try {
-        const response = await fetch('https://fitness-tracker-x15u.onrender.com/api/users/profile', {
-            headers: {
-                'Authorization': `Bearer ${localStorage.getItem('authToken')}`
-            }
-        });
-        
-        if (response.ok) {
-            const data = await response.json();
-            const user = data.user;
-            
-            document.getElementById('user-name').textContent = user.name;
-            document.getElementById('user-email').textContent = user.email;
-            document.getElementById('user-avatar').textContent = user.name.split(' ').map(n => n[0]).join('').toUpperCase();
-        }
-    } catch (error) {
-        console.error('Error loading user profile:', error);
-    }
-}
-
-// Initialize dashboard
-document.addEventListener('DOMContentLoaded', async function() {
+document.addEventListener('DOMContentLoaded', async () => {
     await UserManager.initPage();
-    fetchDashboardData();
-    initDashboardChart();
-    
-    setInterval(fetchDashboardData, 30000);
+    await fetchDashboardData();
+    setInterval(fetchDashboardData, 60000);
 });

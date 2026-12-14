@@ -9,30 +9,29 @@
     <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-    <!-- Sidebar -->
     <aside class="sidebar">
         <div class="logo">
-            <div class="logo-icon">
-                <i class="fas fa-heartbeat"></i>
-            </div>
+            <div class="logo-icon"><i class="fas fa-heartbeat"></i></div>
             <div class="logo-text">TrackBuddy</div>
         </div>
         <ul class="nav-links">
             <li><a href="dashboard.html" class="nav-link active"><i class="fas fa-chart-line"></i> <span>Dashboard</span></a></li>
-            <li><a href="profile.html" class="nav-link"><i class="fas fa-user-md"></i> <span>Health Profile</span></a></li>
+            <li><a href="profile.html"   class="nav-link"><i class="fas fa-user-md"></i>   <span>Health Profile</span></a></li>
             <li><a href="nutrition.html" class="nav-link"><i class="fas fa-apple-alt"></i> <span>Nutrition</span></a></li>
-            <li><a href="fitness.html" class="nav-link"><i class="fas fa-running"></i> <span>Fitness</span></a></li>
-            <li><a href="hydration.html" class="nav-link"><i class="fas fa-tint"></i> <span>Hydration</span></a></li>
-            <li><a href="reports.html" class="nav-link"><i class="fas fa-chart-bar"></i> <span>Reports</span></a></li>
+            <li><a href="fitness.html"   class="nav-link"><i class="fas fa-running"></i>   <span>Fitness</span></a></li>
+            <li><a href="hydration.html" class="nav-link"><i class="fas fa-tint"></i>      <span>Hydration</span></a></li>
+            <li><a href="reports.html"   class="nav-link"><i class="fas fa-chart-bar"></i> <span>Reports</span></a></li>
         </ul>
     </aside>
 
-    <!-- Main Content -->
     <div class="main-content">
         <header class="header">
-            <h1>Corporate Wellness Dashboard</h1>
+            <div class="header-left">
+                <h1>Dashboard</h1>
+                <p id="greeting">Good morning! Let's crush your goals today 💪</p>
+            </div>
             <div class="user-profile">
-                <div class="user-avatar" id="user-avatar">PS</div>
+                <div class="user-avatar" id="user-avatar">TB</div>
                 <div>
                     <div class="user-name" id="user-name">Loading...</div>
                     <div class="user-role" id="user-email">Loading...</div>
@@ -40,90 +39,133 @@
             </div>
         </header>
 
-        <section class="page active">
-            <div class="dashboard-grid">
-                <div class="stat-card">
-                    <div class="stat-header">
-                        <div class="stat-title">HEALTH SCORE</div>
-                        <div class="stat-icon">
-                            <i class="fas fa-heart"></i>
-                        </div>
-                    </div>
-                    <div class="stat-value" id="health-score">82</div>
-                    <div class="stat-change">
-                        <i class="fas fa-arrow-up"></i> 5% from last month
-                    </div>
+        <!-- Stat Cards -->
+        <div class="dashboard-grid">
+            <div class="stat-card purple">
+                <div class="stat-header">
+                    <div class="stat-title">HEALTH SCORE</div>
+                    <div class="stat-icon purple"><i class="fas fa-heart"></i></div>
                 </div>
-                <div class="stat-card">
-                    <div class="stat-header">
-                        <div class="stat-title">CALORIES CONSUMED</div>
-                        <div class="stat-icon">
-                            <i class="fas fa-utensils"></i>
-                        </div>
-                    </div>
-                    <div class="stat-value" id="dashboard-calories">0</div>
-                    <div class="stat-change">
-                        Target: 2,000
-                    </div>
-                </div>
-                <div class="stat-card">
-                    <div class="stat-header">
-                        <div class="stat-title">CALORIES BURNED</div>
-                        <div class="stat-icon">
-                            <i class="fas fa-fire"></i>
-                        </div>
-                    </div>
-                    <div class="stat-value" id="dashboard-burned">0</div>
-                    <div class="stat-change">
-                        Goal: 400
-                    </div>
-                </div>
-                <div class="stat-card">
-                    <div class="stat-header">
-                        <div class="stat-title">WATER INTAKE</div>
-                        <div class="stat-icon">
-                            <i class="fas fa-tint"></i>
-                        </div>
-                    </div>
-                    <div class="stat-value" id="dashboard-water">0/8</div>
-                    <div class="stat-change">
-                        0% of daily goal
-                    </div>
-                </div>
+                <div class="stat-value" id="health-score">--</div>
+                <div class="stat-change">Out of 100</div>
             </div>
+            <div class="stat-card cyan">
+                <div class="stat-header">
+                    <div class="stat-title">CALORIES CONSUMED</div>
+                    <div class="stat-icon cyan"><i class="fas fa-utensils"></i></div>
+                </div>
+                <div class="stat-value" id="dashboard-calories">0</div>
+                <div class="stat-change" id="calorie-target">Target: 2,000</div>
+            </div>
+            <div class="stat-card green">
+                <div class="stat-header">
+                    <div class="stat-title">CALORIES BURNED</div>
+                    <div class="stat-icon green"><i class="fas fa-fire"></i></div>
+                </div>
+                <div class="stat-value" id="dashboard-burned">0</div>
+                <div class="stat-change">This week</div>
+            </div>
+            <div class="stat-card orange">
+                <div class="stat-header">
+                    <div class="stat-title">WATER INTAKE</div>
+                    <div class="stat-icon orange"><i class="fas fa-tint"></i></div>
+                </div>
+                <div class="stat-value" id="dashboard-water">0/8</div>
+                <div class="stat-change" id="water-pct">0% of daily goal</div>
+            </div>
+        </div>
 
-            <div class="card">
+        <!-- Streak + BMI Row -->
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:1.25rem;margin-bottom:1.5rem;">
+            <div class="card" style="margin-bottom:0;">
                 <div class="card-header">
-                    <div class="card-title">Weekly Health Overview</div>
-                    <div class="card-actions">
-                        <button class="btn btn-outline"><i class="fas fa-download"></i> Export</button>
-                        <button class="btn"><i class="fas fa-share"></i> Share Report</button>
+                    <div class="card-title"><i class="fas fa-fire"></i> Daily Streak</div>
+                </div>
+                <div style="text-align:center;padding:1rem 0;">
+                    <div style="font-size:3.5rem;font-weight:800;background:linear-gradient(135deg,#f59e0b,#ef4444);-webkit-background-clip:text;-webkit-text-fill-color:transparent;" id="streak-count">0</div>
+                    <div style="color:var(--gray);margin-top:0.5rem;">days in a row 🔥</div>
+                    <div style="margin-top:1rem;display:flex;justify-content:center;gap:0.4rem;">
+                        <span id="streak-dots"></span>
                     </div>
                 </div>
-                <div class="chart-container">
-                    <canvas id="health-chart"></canvas>
-                </div>
             </div>
-
-            <div class="card">
+            <div class="card" style="margin-bottom:0;">
                 <div class="card-header">
-                    <div class="card-title">Quick Actions</div>
+                    <div class="card-title"><i class="fas fa-weight"></i> BMI Calculator</div>
+                    <a href="profile.html" class="btn btn-outline btn-sm">Update</a>
                 </div>
-                <div class="form-row">
-                    <a href="profile.html" class="btn"><i class="fas fa-calculator"></i> Update BMI</a>
-                    <a href="nutrition.html" class="btn"><i class="fas fa-utensils"></i> Log Meal</a>
-                    <a href="fitness.html" class="btn"><i class="fas fa-running"></i> Log Workout</a>
-                    <a href="hydration.html" class="btn"><i class="fas fa-tint"></i> Log Water</a>
+                <div style="text-align:center;padding:1rem 0;">
+                    <div style="font-size:3.5rem;font-weight:800;color:var(--primary-light);" id="bmi-value">--</div>
+                    <div style="color:var(--gray);margin-top:0.5rem;" id="bmi-category">Update profile to calculate</div>
+                    <div style="margin-top:0.75rem;font-size:0.78rem;color:var(--gray-dark);">Healthy range: 18.5 – 24.9</div>
                 </div>
             </div>
-        </section>
+        </div>
 
-        <footer>
-            <p>TrackBuddy &copy; 2026 | Corporate Wellness Platform | v2.1.4</p>
-        </footer>
+        <!-- Weekly Chart -->
+        <div class="card">
+            <div class="card-header">
+                <div class="card-title"><i class="fas fa-chart-line"></i> Weekly Overview</div>
+                <div class="card-actions">
+                    <button class="btn btn-outline btn-sm" onclick="window.print()"><i class="fas fa-download"></i> Export</button>
+                    <a href="reports.html" class="btn btn-sm"><i class="fas fa-chart-bar"></i> Full Report</a>
+                </div>
+            </div>
+            <div class="chart-container">
+                <canvas id="health-chart"></canvas>
+            </div>
+        </div>
+
+        <!-- Achievements + Recent Workouts -->
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:1.25rem;margin-bottom:1.5rem;">
+            <div class="card" style="margin-bottom:0;">
+                <div class="card-header">
+                    <div class="card-title"><i class="fas fa-trophy"></i> Achievements</div>
+                </div>
+                <div id="achievements-grid" class="achievements-grid"></div>
+            </div>
+            <div class="card" style="margin-bottom:0;">
+                <div class="card-header">
+                    <div class="card-title"><i class="fas fa-dumbbell"></i> Recent Workouts</div>
+                    <a href="fitness.html" class="btn btn-outline btn-sm">View All</a>
+                </div>
+                <ul class="tracker-list" id="recent-workouts"></ul>
+            </div>
+        </div>
+
+        <!-- Quick Actions -->
+        <div class="card">
+            <div class="card-header">
+                <div class="card-title"><i class="fas fa-bolt"></i> Quick Actions</div>
+            </div>
+            <div class="form-row" style="flex-wrap:wrap;">
+                <a href="profile.html"   class="btn"><i class="fas fa-calculator"></i> Update BMI</a>
+                <a href="nutrition.html" class="btn"><i class="fas fa-utensils"></i> Log Meal</a>
+                <a href="fitness.html"   class="btn"><i class="fas fa-running"></i> Log Workout</a>
+                <a href="hydration.html" class="btn"><i class="fas fa-tint"></i> Log Water</a>
+                <a href="reports.html"   class="btn btn-outline"><i class="fas fa-chart-bar"></i> View Reports</a>
+            </div>
+        </div>
+
+        <footer><p>TrackBuddy &copy; 2025 | Your Wellness Companion</p></footer>
     </div>
 
     <script src="user-manager.js"></script>
     <script src="dashboard.js"></script>
+    <script>
+        // Greeting
+        const h = new Date().getHours();
+        const greet = h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening';
+        document.getElementById('greeting').textContent = `${greet}! Let's crush your goals today 💪`;
+
+        // Streak dots
+        const streak = parseInt(localStorage.getItem('streak')) || 0;
+        const dots = document.getElementById('streak-dots');
+        if (dots) {
+            dots.innerHTML = Array.from({length:7}, (_,i) =>
+                `<span style="width:10px;height:10px;border-radius:50%;background:${i<streak%7?'#f59e0b':'rgba(255,255,255,0.1)'};display:inline-block;"></span>`
+            ).join('');
+        }
+    </script>
 </body>
 </html>
