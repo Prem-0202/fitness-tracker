@@ -21,10 +21,8 @@ const connectDB = async () => {
       socketTimeoutMS: 45000,
       connectTimeoutMS: 30000,
       maxPoolSize: 10,
-      minPoolSize: 5,
-      maxIdleTimeMS: 30000,
-      retryWrites: true,
-      w: 'majority',
+      minPoolSize: 1,
+      family: 4,
     });
 
     console.log('MongoDB Connected Successfully!');
