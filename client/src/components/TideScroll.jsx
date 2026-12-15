@@ -226,7 +226,7 @@ export function TideStaggerItem({ children, className = '', style = {} }) {
 
 export function TideWaveMeter({ percentage = 0, label = '', sublabel = '' }) {
   const clamped = Math.max(0, Math.min(100, percentage))
-  const fillY = 180 - (clamped / 100) * 164
+  const fillY = 172 - (clamped / 100) * 174
 
   return (
     <div className="tide-wave-meter">

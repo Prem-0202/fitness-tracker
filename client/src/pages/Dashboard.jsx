@@ -28,6 +28,7 @@ import { getChartOptions } from '../components/ChartConfig'
 import { TideParallax, TideReveal, TideStagger, TideStaggerItem } from '../components/TideScroll'
 import { SpotlightCard, AnimatedNumber, AnimatedRing } from '../components/MotionPrimitives'
 import { useToast, Toast } from '../utils/toast'
+import { getLocalDateKey } from '../utils/date'
 
 const ACHIEVEMENT_ICONS = {
   sparkles: Sparkles,
@@ -94,7 +95,7 @@ function DashboardContent({ onOpenMenu }) {
     const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' })
     const link = document.createElement('a')
     link.href = URL.createObjectURL(blob)
-    link.download = `trackbuddy-weekly-${new Date().toISOString().split('T')[0]}.csv`
+    link.download = `trackbuddy-weekly-${getLocalDateKey()}.csv`
     link.click()
     showToast('Weekly telemetry CSV exported', 'success')
   }

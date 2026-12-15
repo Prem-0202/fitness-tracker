@@ -11,6 +11,7 @@ import { getChartOptions } from '../components/ChartConfig'
 import { TideParallax, TideReveal, TideWaveMeter } from '../components/TideScroll'
 import { SpotlightCard, AnimatedNumber } from '../components/MotionPrimitives'
 import { useToast, Toast } from '../utils/toast'
+import { getLocalDateKey } from '../utils/date'
 
 function HydrationContent({ onOpenMenu }) {
   const { token, user } = useAuth()
@@ -25,7 +26,7 @@ function HydrationContent({ onOpenMenu }) {
   const fetchHydrationData = useCallback(async () => {
     if (!token) return
     try {
-      const today = new Date().toISOString().split('T')[0]
+      const today = getLocalDateKey()
       const res = await fetch(`/api/hydration/gethydra?date=${today}`, {
         headers: { Authorization: `Bearer ${token}` }
       })
@@ -56,7 +57,7 @@ function HydrationContent({ onOpenMenu }) {
       const res = await fetch('/api/hydration/addhydra', {
         method: 'POST',
         headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ glasses: clamped, amount: clamped * 250 })
+        body: JSON.stringify({ glasses: clamped, amount: clamped * 250, date: getLocalDateKey() })
       })
       const json = await res.json()
       if (json.success) {

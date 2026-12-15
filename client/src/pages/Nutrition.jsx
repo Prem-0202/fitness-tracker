@@ -18,6 +18,7 @@ import PageHeader from '../components/PageHeader'
 import { TideParallax, TideReveal, TideStagger, TideStaggerItem } from '../components/TideScroll'
 import { SpotlightCard, AnimatedRing, SegmentedControl, AnimatedNumber } from '../components/MotionPrimitives'
 import { useToast, Toast } from '../utils/toast'
+import { getLocalDateKey } from '../utils/date'
 
 // Nutrition database per 100g
 const FOOD_DB = {
@@ -116,7 +117,7 @@ function NutritionContent({ onOpenMenu }) {
   const fetchDailyNutrition = useCallback(async () => {
     if (!token) return
     try {
-      const today = new Date().toISOString().split('T')[0]
+      const today = getLocalDateKey()
       const res = await fetch(`/api/nutrition/daily?date=${today}`, {
         headers: { Authorization: `Bearer ${token}` }
       })
@@ -148,6 +149,7 @@ function NutritionContent({ onOpenMenu }) {
       name: inputs.name.trim(),
       quantity,
       unit: 'g',
+      date: getLocalDateKey(),
       time,
       calories: customMode && inputs.calories !== '' ? Number(inputs.calories) : preview.calories,
       protein: customMode && inputs.protein !== '' ? Number(inputs.protein) : preview.protein,
