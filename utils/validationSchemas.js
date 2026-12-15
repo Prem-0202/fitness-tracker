@@ -43,7 +43,7 @@ exports.workoutValidation = [
 
 exports.nutritionValidation = [
   body('mealType')
-    .isIn(['breakfast', 'lunch', 'dinner', 'snack'])
+    .isIn(['breakfast', 'lunch', 'dinner', 'snacks'])
     .withMessage('Invalid meal type'),
   
   body('foodItems')

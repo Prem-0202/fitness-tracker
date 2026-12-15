@@ -1,16 +1,16 @@
 require('dotenv').config();
+const fs = require('fs');
 const express = require('express');
 const cors = require('cors');
 const path = require('path');
-const connectDB = require('./config/database');
+const { connectDB, checkDBHealth } = require('./config/prisma');
 
 const startServer = async () => {
   const app = express();
 
-  // Connect to database first - exit if connection fails
   const conn = await connectDB();
   if (!conn) {
-    console.error('❌ Could not connect to database. Exiting...');
+    console.error('❌ Could not connect to database via Prisma. Exiting...');
     process.exit(1);
   }
 
@@ -18,11 +18,10 @@ const startServer = async () => {
   app.use(express.urlencoded({ extended: false, limit: '10mb' }));
   app.use(cors());
 
-  // Serve frontend static files from /public
-  app.use(express.static(path.join(__dirname, 'public')));
+  const reactAppDir = path.join(__dirname, 'public', 'react-app');
+  const reactIndexPath = path.join(reactAppDir, 'index.html');
 
-
-
+  // API Routes
   app.use('/api/auth', require('./routes/auth'));
   app.use('/api/users', require('./routes/users'));
   app.use('/api/workouts', require('./routes/workouts'));
@@ -30,28 +29,39 @@ const startServer = async () => {
   app.use('/api/hydration', require('./routes/hydration'));
   app.use('/api/progress', require('./routes/progress'));
 
-
-  app.get('/health', (req, res) => {
-    const mongoose = require('mongoose');
-    const dbStatus = mongoose.connection.readyState === 1 ? 'connected' : 'disconnected';
-    
-    res.status(200).json({
-      success: true,
-      message: 'Server is healthy',
-      database: dbStatus,
+  app.get('/health', async (req, res) => {
+    const isHealthy = await checkDBHealth();
+    res.status(isHealthy ? 200 : 503).json({
+      success: isHealthy,
+      message: isHealthy ? 'Server is healthy' : 'Database unavailable',
+      database: isHealthy ? 'connected' : 'disconnected',
+      orm: 'prisma',
       timestamp: new Date().toISOString()
     });
   });
 
-  // Catch-all: serve frontend index.html for non-API routes
-  app.use((req, res, next) => {
+  // Serve built React app in production (primary UI)
+  if (fs.existsSync(reactAppDir)) {
+    app.use(express.static(reactAppDir));
+  }
+
+  // Fallback static files from /public (excluding legacy index.html overriding React root when built)
+  app.use(express.static(path.join(__dirname, 'public'), { index: false }));
+
+  // SPA Catch-all: serve React index.html for all client-side routes
+  app.use((req, res) => {
     if (req.originalUrl.startsWith('/api')) {
       return res.status(404).json({
         success: false,
         message: `Route ${req.method} ${req.originalUrl} not found`
       });
     }
-    res.sendFile(path.join(__dirname, 'public', 'index.html'));
+
+    if (fs.existsSync(reactIndexPath)) {
+      return res.sendFile(reactIndexPath);
+    }
+
+    return res.sendFile(path.join(__dirname, 'public', 'index.html'));
   });
 
   app.use((error, req, res, next) => {

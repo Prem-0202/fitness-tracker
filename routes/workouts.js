@@ -13,6 +13,10 @@ const router = express.Router();
 
 router.use(protect);
 
+// Mount stats routes BEFORE :id so 'stats' is not treated as an ObjectId
+router.get('/stats', getWorkoutStats);
+router.get('/stats/workouts', getWorkoutStats);
+
 router.route('/')
   .get(getWorkouts)
   .post(createWorkout);
@@ -21,7 +25,5 @@ router.route('/:id')
   .get(getWorkout)
   .put(updateWorkout)
   .delete(deleteWorkout);
-
-router.get('/stats/workouts', getWorkoutStats);
 
 module.exports = router;

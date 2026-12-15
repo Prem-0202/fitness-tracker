@@ -1,0 +1,133 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mongodb"
+  url      = env("MONGODB_URI")
+}
+
+type Exercise {
+  name     String
+  sets     Int?
+  reps     Int?
+  weight   Float?
+  duration Int?
+}
+
+type FoodItem {
+  name     String
+  calories Float
+  protein  Float?  @default(0)
+  carbs    Float?  @default(0)
+  fat      Float?  @default(0)
+  quantity Float?  @default(1)
+  unit     String? @default("g")
+  time     String?
+}
+
+type Measurements {
+  chest  Float?
+  waist  Float?
+  hips   Float?
+  arms   Float?
+  thighs Float?
+}
+
+model User {
+  id                 String      @id @default(auto()) @map("_id") @db.ObjectId
+  name               String
+  email              String      @unique
+  password           String?
+  googleId           String?
+  authProvider       String?     @default("local")
+  avatar             String?
+  age                Int?
+  weight             Float?
+  height             Float?
+  gender             String?
+  fitnessGoals       String?     @default("maintenance")
+  dailyCalorieTarget Int?        @default(2000)
+  dailyProteinTarget Int?        @default(150)
+  dailyCarbsTarget   Int?        @default(250)
+  dailyFatTarget     Int?        @default(65)
+  dailyWaterTarget   Int?        @default(8)
+  workouts           Workout[]
+  nutrition          Nutrition[]
+  hydration          Hydration[]
+  progress           Progress[]
+  createdAt          DateTime?   @default(now())
+  updatedAt          DateTime?   @updatedAt
+
+  @@index([googleId])
+  @@map("users")
+}
+
+model Workout {
+  id             String     @id @default(auto()) @map("_id") @db.ObjectId
+  userId         String     @map("user") @db.ObjectId
+  user           User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name           String
+  type           String
+  duration       Int
+  caloriesBurned Int
+  intensity      String?    @default("moderate")
+  exercises      Exercise[]
+  notes          String?
+  date           DateTime?  @default(now())
+  createdAt      DateTime?  @default(now())
+  updatedAt      DateTime?  @updatedAt
+
+  @@index([userId, date(sort: Desc)])
+  @@map("workouts")
+}
+
+model Nutrition {
+  id            String     @id @default(auto()) @map("_id") @db.ObjectId
+  userId        String     @map("user") @db.ObjectId
+  user          User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  mealType      String
+  foodItems     FoodItem[]
+  totalCalories Float      @default(0)
+  totalProtein  Float?     @default(0)
+  totalCarbs    Float?     @default(0)
+  totalFat      Float?     @default(0)
+  date          DateTime?  @default(now())
+  notes         String?
+  createdAt     DateTime?  @default(now())
+  updatedAt     DateTime?  @updatedAt
+
+  @@index([userId, date(sort: Desc)])
+  @@map("nutritions")
+}
+
+model Hydration {
+  id        String    @id @default(auto()) @map("_id") @db.ObjectId
+  userId    String    @db.ObjectId
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  date      DateTime  @default(now())
+  glasses   Int
+  amount    Int
+  createdAt DateTime? @default(now())
+  updatedAt DateTime? @updatedAt
+
+  @@index([userId, date(sort: Desc)])
+  @@map("hydrations")
+}
+
+model Progress {
+  id           String        @id @default(auto()) @map("_id") @db.ObjectId
+  userId       String        @map("user") @db.ObjectId
+  user         User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  weight       Float
+  bodyFat      Float?
+  muscleMass   Float?
+  measurements Measurements?
+  notes        String?
+  date         DateTime?     @default(now())
+  createdAt    DateTime?     @default(now())
+  updatedAt    DateTime?     @updatedAt
+
+  @@index([userId, date(sort: Desc)])
+  @@map("progresses")
+}

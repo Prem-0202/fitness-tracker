@@ -4,10 +4,13 @@
     "dev": "nodemon app.js",
     "client": "npm run dev --prefix client",
     "build:client": "npm run build --prefix client",
-    "build": "echo 'Build complete'",
+    "build": "npm run prisma:generate && npm run build:client",
+    "prisma:generate": "prisma generate",
+    "prisma:push": "prisma db push",
     "test": "node test-registration.js"
   },
   "dependencies": {
+    "@prisma/client": "^6.19.3",
     "bcryptjs": "^3.0.2",
     "cors": "^2.8.5",
     "dotenv": "^17.2.3",
@@ -15,10 +18,10 @@
     "express-validator": "^7.3.0",
     "google-auth-library": "^11.3.1",
     "jsonwebtoken": "^9.0.2",
-    "moment": "^2.30.1",
-    "mongoose": "^8.19.2"
+    "moment": "^2.30.1"
   },
   "devDependencies": {
-    "nodemon": "^3.1.10"
+    "nodemon": "^3.1.10",
+    "prisma": "^6.19.3"
   }
 }

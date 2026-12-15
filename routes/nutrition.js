@@ -3,7 +3,9 @@ const {
   getNutritionEntries,
   createNutritionEntry,
   getDailyNutrition,
-  addFoodItem
+  addFoodItem,
+  deleteFoodItem,
+  deleteNutritionEntry
 } = require('../controllers/nutritionController');
 const { protect } = require('../middleware/auth');
 
@@ -17,5 +19,7 @@ router.route('/')
 
 router.get('/daily', getDailyNutrition);
 router.post('/food', addFoodItem);
+router.delete('/:id/items/:itemIndex', deleteFoodItem);
+router.delete('/:id', deleteNutritionEntry);
 
 module.exports = router;
