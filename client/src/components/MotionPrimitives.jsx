@@ -5,7 +5,7 @@ export function SpotlightCard({
   children,
   className = '',
   style = {},
-  accent = 'indigo',
+  accent = 'volt',
   hoverLift = true,
   onClick
 }) {
@@ -32,7 +32,7 @@ export function SpotlightCard({
       }}
       onMouseMove={handleMouseMove}
       onMouseLeave={() => setCoords(c => ({ ...c, active: false }))}
-      whileHover={hoverLift ? { y: -4 } : undefined}
+      whileHover={hoverLift ? { y: -3 } : undefined}
       transition={{ type: 'spring', stiffness: 320, damping: 24 }}
       onClick={onClick}
     >
@@ -55,7 +55,7 @@ export function AnimatedNumber({ value = 0, decimals = 0, prefix = '', suffix = 
 
   useEffect(() => {
     const controls = animate(motionVal, numeric, {
-      duration: 0.95,
+      duration: 0.9,
       ease: [0.22, 1, 0.36, 1]
     })
     const unsub = rounded.on('change', (v) => setDisplay(v))
@@ -77,10 +77,10 @@ export function AnimatedNumber({ value = 0, decimals = 0, prefix = '', suffix = 
 export function AnimatedRing({
   value = 0,
   max = 100,
-  size = 132,
+  size = 140,
   strokeWidth = 10,
-  color = '#6366f1',
-  secondaryColor = '#06b6d4',
+  color = '#c8ff00',
+  secondaryColor = '#22d3ee',
   label = '',
   sublabel = '',
   idSuffix = 'ring'
@@ -119,7 +119,7 @@ export function AnimatedRing({
           initial={{ strokeDashoffset: circumference }}
           whileInView={{ strokeDashoffset: circumference * (1 - pct) }}
           viewport={{ once: true, amount: 0.2 }}
-          transition={{ duration: 1.2, ease: [0.22, 1, 0.36, 1] }}
+          transition={{ duration: 1.15, ease: [0.22, 1, 0.36, 1] }}
           transform={`rotate(-90 ${size / 2} ${size / 2})`}
         />
       </svg>
@@ -129,6 +129,61 @@ export function AnimatedRing({
         </span>
         {label && <span className="animated-ring-label">{label}</span>}
         {sublabel && <span className="animated-ring-sub">{sublabel}</span>}
+      </div>
+    </div>
+  )
+}
+
+export function ConcentricRings({
+  score = 0,
+  caloriesPct = 0,
+  hydrationPct = 0,
+  size = 192
+}) {
+  const rings = [
+    { r: 82, pct: Math.min(1, Math.max(0, score / 100)), color: '#c8ff00', width: 11 },
+    { r: 65, pct: Math.min(1, Math.max(0, caloriesPct / 100)), color: '#34d399', width: 10 },
+    { r: 49, pct: Math.min(1, Math.max(0, hydrationPct / 100)), color: '#22d3ee', width: 9 }
+  ]
+
+  return (
+    <div className="animated-ring-wrap" style={{ width: size, height: size }}>
+      <svg width={size} height={size} viewBox="0 0 192 192">
+        {rings.map((ring, idx) => {
+          const c = 2 * Math.PI * ring.r
+          return (
+            <g key={idx}>
+              <circle
+                cx={96}
+                cy={96}
+                r={ring.r}
+                fill="none"
+                stroke="var(--ring-track)"
+                strokeWidth={ring.width}
+              />
+              <motion.circle
+                cx={96}
+                cy={96}
+                r={ring.r}
+                fill="none"
+                stroke={ring.color}
+                strokeWidth={ring.width}
+                strokeLinecap="round"
+                strokeDasharray={c}
+                initial={{ strokeDashoffset: c }}
+                animate={{ strokeDashoffset: c * (1 - ring.pct) }}
+                transition={{ duration: 1.1, delay: idx * 0.12, ease: [0.22, 1, 0.36, 1] }}
+                transform="rotate(-90 96 96)"
+              />
+            </g>
+          )
+        })}
+      </svg>
+      <div className="animated-ring-center">
+        <span className="animated-ring-value mono" style={{ fontSize: '2.1rem' }}>
+          <AnimatedNumber value={score} />
+        </span>
+        <span className="animated-ring-label">Readiness</span>
       </div>
     </div>
   )
@@ -171,10 +226,10 @@ export function SegmentedControl({ options, value, onChange, layoutId = 'segment
 export function PageTransition({ children }) {
   return (
     <motion.div
-      initial={{ opacity: 0, y: 14 }}
+      initial={{ opacity: 0, y: 12 }}
       animate={{ opacity: 1, y: 0 }}
-      exit={{ opacity: 0, y: -10 }}
-      transition={{ duration: 0.38, ease: [0.22, 1, 0.36, 1] }}
+      exit={{ opacity: 0, y: -8 }}
+      transition={{ duration: 0.34, ease: [0.22, 1, 0.36, 1] }}
     >
       {children}
     </motion.div>

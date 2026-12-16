@@ -21,7 +21,13 @@ import ProtectedLayout from '../components/ProtectedLayout'
 import PageHeader from '../components/PageHeader'
 import '../components/ChartConfig'
 import { getChartOptions } from '../components/ChartConfig'
-import { TideParallax, TideReveal, TideStagger, TideStaggerItem } from '../components/TideScroll'
+import {
+  TideParallax,
+  TideHorizonDivider,
+  TideReveal,
+  TideStagger,
+  TideStaggerItem
+} from '../components/TideScroll'
 import { SpotlightCard, AnimatedNumber, SegmentedControl } from '../components/MotionPrimitives'
 import { useToast, Toast } from '../utils/toast'
 
@@ -29,7 +35,7 @@ const WORKOUT_TEMPLATES = [
   { icon: '🏃', name: 'Morning Run', type: 'cardio', duration: 30, caloriesBurned: 320, intensity: 'moderate', exercises: [] },
   {
     icon: '💪',
-    name: 'Upper Body Power',
+    name: 'Upper Body',
     type: 'strength',
     duration: 45,
     caloriesBurned: 260,
@@ -52,18 +58,25 @@ const WORKOUT_TEMPLATES = [
     ]
   },
   { icon: '⚡', name: 'HIIT Blast', type: 'hiit', duration: 20, caloriesBurned: 290, intensity: 'high', exercises: [] },
-  { icon: '🧘', name: 'Mobility & Yoga', type: 'flexibility', duration: 30, caloriesBurned: 120, intensity: 'low', exercises: [] },
-  { icon: '🚴', name: 'Endurance Cycle', type: 'cardio', duration: 60, caloriesBurned: 480, intensity: 'moderate', exercises: [] }
+  { icon: '🧘', name: 'Mobility Flow', type: 'flexibility', duration: 30, caloriesBurned: 120, intensity: 'low', exercises: [] },
+  { icon: '🚴', name: 'Cycle Ride', type: 'cardio', duration: 60, caloriesBurned: 480, intensity: 'moderate', exercises: [] }
 ]
 
-const FILTER_OPTIONS = [
-  { value: 'all', label: 'All' },
+const TYPE_OPTIONS = [
   { value: 'strength', label: 'Strength' },
   { value: 'cardio', label: 'Cardio' },
   { value: 'hiit', label: 'HIIT' },
-  { value: 'flexibility', label: 'Flexibility' },
+  { value: 'flexibility', label: 'Mobility' },
   { value: 'sports', label: 'Sports' }
 ]
+
+const INTENSITY_OPTIONS = [
+  { value: 'low', label: 'Low' },
+  { value: 'moderate', label: 'Moderate' },
+  { value: 'high', label: 'High' }
+]
+
+const FILTER_OPTIONS = [{ value: 'all', label: 'All' }, ...TYPE_OPTIONS]
 
 function ExerciseRow({ exercise, index, onChange, onRemove, canRemove }) {
   return (
@@ -72,12 +85,12 @@ function ExerciseRow({ exercise, index, onChange, onRemove, canRemove }) {
       layout
       initial={{ opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0 }}
-      exit={{ opacity: 0, x: -16 }}
-      transition={{ duration: 0.25 }}
+      exit={{ opacity: 0, x: -14 }}
+      transition={{ duration: 0.22 }}
     >
       <input
         type="text"
-        placeholder="Exercise name"
+        placeholder="Exercise"
         className="exercise-name"
         value={exercise.name}
         onChange={e => onChange(index, 'name', e.target.value)}
@@ -85,7 +98,6 @@ function ExerciseRow({ exercise, index, onChange, onRemove, canRemove }) {
       <input
         type="number"
         placeholder="Sets"
-        className="exercise-sets"
         value={exercise.sets}
         onChange={e => onChange(index, 'sets', e.target.value)}
         min="1"
@@ -93,35 +105,28 @@ function ExerciseRow({ exercise, index, onChange, onRemove, canRemove }) {
       <input
         type="number"
         placeholder="Reps"
-        className="exercise-reps"
         value={exercise.reps}
         onChange={e => onChange(index, 'reps', e.target.value)}
         min="1"
       />
       <input
         type="number"
-        placeholder="Weight (kg)"
-        className="exercise-weight"
+        placeholder="kg"
         value={exercise.weight}
         onChange={e => onChange(index, 'weight', e.target.value)}
         min="0"
         step="0.5"
       />
       {canRemove && (
-        <button
-          type="button"
-          className="icon-btn"
-          onClick={() => onRemove(index)}
-          title="Remove exercise"
-        >
-          <Minus size={15} />
+        <button type="button" className="icon-btn" onClick={() => onRemove(index)} title="Remove">
+          <Minus size={14} />
         </button>
       )}
     </motion.div>
   )
 }
 
-function FitnessContent({ onOpenMenu }) {
+function FitnessContent() {
   const { token } = useAuth()
   const { isDark } = useTheme()
   const { toast, showToast } = useToast()
@@ -147,8 +152,7 @@ function FitnessContent({ onOpenMenu }) {
         fetch('/api/workouts', { headers: { Authorization: `Bearer ${token}` } }),
         fetch('/api/workouts/stats', { headers: { Authorization: `Bearer ${token}` } })
       ])
-      const wJson = await wRes.json()
-      const sJson = await sRes.json()
+      const [wJson, sJson] = await Promise.all([wRes.json(), sRes.json()])
       if (wJson.success) setWorkouts(wJson.data || [])
       if (sJson.success) setStats(sJson.data)
     } catch {
@@ -158,6 +162,9 @@ function FitnessContent({ onOpenMenu }) {
 
   useEffect(() => {
     fetchWorkouts()
+    const onRefresh = () => fetchWorkouts()
+    window.addEventListener('trackbuddy:data-updated', onRefresh)
+    return () => window.removeEventListener('trackbuddy:data-updated', onRefresh)
   }, [fetchWorkouts])
 
   function applyTemplate(tpl) {
@@ -174,7 +181,7 @@ function FitnessContent({ onOpenMenu }) {
         ? tpl.exercises.map(ex => ({ ...ex }))
         : [{ name: '', sets: '', reps: '', weight: '' }]
     )
-    showToast(`Applied "${tpl.name}" template`, 'info')
+    showToast(`Template "${tpl.name}" loaded`, 'info')
   }
 
   function updateExercise(index, field, value) {
@@ -218,7 +225,7 @@ function FitnessContent({ onOpenMenu }) {
       })
       const data = await res.json()
       if (data.success) {
-        showToast('Workout saved to Prisma DB!', 'success')
+        showToast('Session logged!', 'success')
         setForm({ name: '', type: 'strength', duration: '', intensity: 'moderate', caloriesBurned: '', notes: '' })
         setExercises([{ name: '', sets: '', reps: '', weight: '' }])
         await fetchWorkouts()
@@ -240,7 +247,7 @@ function FitnessContent({ onOpenMenu }) {
       })
       const data = await res.json()
       if (data.success) {
-        showToast('Workout deleted', 'info')
+        showToast('Workout removed', 'info')
         await fetchWorkouts()
       } else {
         showToast(data.message || 'Could not delete workout', 'error')
@@ -272,8 +279,8 @@ function FitnessContent({ onOpenMenu }) {
       {
         data: hasTypeData ? Object.values(typeCounts) : [1],
         backgroundColor: hasTypeData
-          ? ['#6366f1', '#06b6d4', '#10b981', '#f59e0b', '#ec4899']
-          : ['rgba(148, 163, 184, 0.25)'],
+          ? ['#c8ff00', '#22d3ee', '#34d399', '#fb7185', '#fbbf24']
+          : ['rgba(156, 163, 175, 0.2)'],
         borderWidth: 0
       }
     ]
@@ -282,57 +289,54 @@ function FitnessContent({ onOpenMenu }) {
   return (
     <>
       <PageHeader
+        kicker="Training Telemetry"
         title="Fitness Studio"
-        subtitle="Templates, training logs, and personal records"
-        onMenuClick={onOpenMenu}
+        subtitle="Build sessions from templates, log progressive overload, and track records"
       />
 
-      {/* Personal Records Summary */}
-      <TideStagger className="dashboard-grid">
+      {/* Personal Records Strip */}
+      <TideStagger className="bento-kpi-grid">
         <TideStaggerItem>
-          <SpotlightCard accent="indigo">
-            <div className="stat-top-bar indigo" />
-            <div className="stat-header">
-              <div className="stat-title">Best Session Burn</div>
-              <div className="stat-icon indigo"><Flame size={18} /></div>
+          <SpotlightCard accent="ember">
+            <div className="kpi-top">
+              <span className="kpi-label">Best Burn</span>
+              <span className="kpi-badge ember"><Flame size={16} /></span>
             </div>
-            <div className="stat-value"><AnimatedNumber value={overview.maxCaloriesBurned} suffix=" cal" /></div>
-            <div className="stat-change">Personal single-session record</div>
+            <div className="kpi-value"><AnimatedNumber value={overview.maxCaloriesBurned} suffix=" cal" /></div>
+            <div className="kpi-foot"><span>Single-session peak</span></div>
           </SpotlightCard>
         </TideStaggerItem>
         <TideStaggerItem>
           <SpotlightCard accent="cyan">
-            <div className="stat-top-bar cyan" />
-            <div className="stat-header">
-              <div className="stat-title">Longest Session</div>
-              <div className="stat-icon cyan"><Clock size={18} /></div>
+            <div className="kpi-top">
+              <span className="kpi-label">Peak Duration</span>
+              <span className="kpi-badge cyan"><Clock size={16} /></span>
             </div>
-            <div className="stat-value"><AnimatedNumber value={overview.maxDuration} suffix="m" /></div>
-            <div className="stat-change">Peak endurance duration</div>
+            <div className="kpi-value"><AnimatedNumber value={overview.maxDuration} suffix="m" /></div>
+            <div className="kpi-foot"><span>Longest workout</span></div>
           </SpotlightCard>
         </TideStaggerItem>
         <TideStaggerItem>
           <SpotlightCard accent="emerald">
-            <div className="stat-top-bar emerald" />
-            <div className="stat-header">
-              <div className="stat-title">Total Sessions</div>
-              <div className="stat-icon emerald"><Trophy size={18} /></div>
+            <div className="kpi-top">
+              <span className="kpi-label">Total Volume</span>
+              <span className="kpi-badge emerald"><Trophy size={16} /></span>
             </div>
-            <div className="stat-value"><AnimatedNumber value={overview.totalWorkouts} /></div>
-            <div className="stat-change up">
-              Total: <span className="mono">{overview.totalCaloriesBurned.toLocaleString()}</span> cal burned
+            <div className="kpi-value"><AnimatedNumber value={overview.totalWorkouts} /></div>
+            <div className="kpi-foot">
+              <span className="mono">{overview.totalCaloriesBurned.toLocaleString()} cal</span>
+              <span>all time</span>
             </div>
           </SpotlightCard>
         </TideStaggerItem>
         <TideStaggerItem>
-          <SpotlightCard accent="amber">
-            <div className="stat-top-bar amber" />
-            <div className="stat-header">
-              <div className="stat-title">Active Streak</div>
-              <div className="stat-icon amber"><Zap size={18} /></div>
+          <SpotlightCard accent="volt">
+            <div className="kpi-top">
+              <span className="kpi-label">Active Streak</span>
+              <span className="kpi-badge volt"><Zap size={16} /></span>
             </div>
-            <div className="stat-value"><AnimatedNumber value={overview.streak} suffix="d" /></div>
-            <div className="stat-change">Consecutive training days</div>
+            <div className="kpi-value"><AnimatedNumber value={overview.streak} suffix="d" /></div>
+            <div className="kpi-foot"><span>Consecutive days</span></div>
           </SpotlightCard>
         </TideStaggerItem>
       </TideStagger>
@@ -342,13 +346,15 @@ function FitnessContent({ onOpenMenu }) {
         <SpotlightCard hoverLift={false}>
           <div className="card-header">
             <div className="card-title">
-              <span className="card-title-icon"><Sparkles size={16} /></span>
-              Quick Workout Templates
+              <span className="card-title-icon"><Sparkles size={15} /></span>
+              Preset Templates
             </div>
-            <span style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>Click a preset to auto-fill</span>
+            <span className="mono" style={{ fontSize: '0.74rem', color: 'var(--text-muted)' }}>
+              Tap to prefill builder
+            </span>
           </div>
           <div className="template-grid">
-            {WORKOUT_TEMPLATES.map((tpl) => (
+            {WORKOUT_TEMPLATES.map(tpl => (
               <motion.button
                 key={tpl.name}
                 type="button"
@@ -366,225 +372,209 @@ function FitnessContent({ onOpenMenu }) {
         </SpotlightCard>
       </TideParallax>
 
-      {/* Log Workout Form */}
-      <TideReveal className="section-gap">
-        <SpotlightCard hoverLift={false}>
-          <div className="card-header">
-            <div className="card-title">
-              <span className="card-title-icon"><Dumbbell size={16} /></span>
-              Log Workout Session
-            </div>
-          </div>
+      <TideHorizonDivider />
 
-          <form id="workout-form" onSubmit={handleSubmit}>
-            <div className="form-row">
+      {/* Split Studio: Left Builder + Right Log & Chart */}
+      <div className="bento-asymmetric-rev">
+        <TideReveal delay={0.04}>
+          <SpotlightCard hoverLift={false}>
+            <div className="card-header">
+              <div className="card-title">
+                <span className="card-title-icon"><Dumbbell size={15} /></span>
+                Session Builder
+              </div>
+            </div>
+
+            <form id="workout-form" onSubmit={handleSubmit}>
               <div className="form-group">
-                <label htmlFor="workout-name">Workout Name</label>
+                <label htmlFor="workout-name">Workout Title</label>
                 <input
                   type="text"
                   id="workout-name"
-                  placeholder="e.g., Upper Body Hypertrophy"
+                  placeholder="e.g., Push Hypertrophy"
                   value={form.name}
                   onChange={e => setForm(p => ({ ...p, name: e.target.value }))}
                   required
                 />
               </div>
+
               <div className="form-group">
-                <label htmlFor="workout-type">Type</label>
-                <select
-                  id="workout-type"
+                <label>Discipline</label>
+                <SegmentedControl
+                  options={TYPE_OPTIONS}
                   value={form.type}
-                  onChange={e => setForm(p => ({ ...p, type: e.target.value }))}
-                  required
-                >
-                  <option value="strength">Strength</option>
-                  <option value="cardio">Cardio</option>
-                  <option value="hiit">HIIT</option>
-                  <option value="flexibility">Flexibility</option>
-                  <option value="sports">Sports</option>
-                </select>
-              </div>
-            </div>
-
-            <div className="form-row">
-              <div className="form-group">
-                <label htmlFor="workout-duration">Duration (minutes)</label>
-                <input
-                  type="number"
-                  id="workout-duration"
-                  min="1"
-                  max="480"
-                  placeholder="45"
-                  value={form.duration}
-                  onChange={e => setForm(p => ({ ...p, duration: e.target.value }))}
-                  required
+                  onChange={val => setForm(p => ({ ...p, type: val }))}
+                  layoutId="builder-type-pill"
                 />
               </div>
-              <div className="form-group">
-                <label htmlFor="workout-intensity">Intensity</label>
-                <select
-                  id="workout-intensity"
-                  value={form.intensity}
-                  onChange={e => setForm(p => ({ ...p, intensity: e.target.value }))}
-                >
-                  <option value="low">Low</option>
-                  <option value="moderate">Moderate</option>
-                  <option value="high">High</option>
-                </select>
-              </div>
-              <div className="form-group">
-                <label htmlFor="calories-burned">Calories Burned (optional auto-calc)</label>
-                <input
-                  type="number"
-                  id="calories-burned"
-                  min="1"
-                  placeholder="Auto if blank"
-                  value={form.caloriesBurned}
-                  onChange={e => setForm(p => ({ ...p, caloriesBurned: e.target.value }))}
-                />
-              </div>
-            </div>
 
-            <div className="form-group">
-              <label>Exercises</label>
-              <AnimatePresence>
-                {exercises.map((ex, i) => (
-                  <ExerciseRow
-                    key={i}
-                    exercise={ex}
-                    index={i}
-                    onChange={updateExercise}
-                    onRemove={removeExercise}
-                    canRemove={exercises.length > 1}
+              <div className="form-row">
+                <div className="form-group">
+                  <label htmlFor="workout-duration">Minutes</label>
+                  <input
+                    type="number"
+                    id="workout-duration"
+                    min="1"
+                    max="480"
+                    placeholder="45"
+                    value={form.duration}
+                    onChange={e => setForm(p => ({ ...p, duration: e.target.value }))}
+                    required
                   />
-                ))}
-              </AnimatePresence>
-              <button
-                type="button"
-                className="btn btn-outline btn-sm"
-                style={{ marginTop: '0.45rem' }}
-                onClick={addExercise}
-              >
-                <Plus size={14} /> Add Exercise
-              </button>
-            </div>
-
-            <div className="form-group">
-              <label htmlFor="workout-notes">Session Notes</label>
-              <textarea
-                id="workout-notes"
-                placeholder="How did the session feel? PRs, recovery, energy..."
-                value={form.notes}
-                onChange={e => setForm(p => ({ ...p, notes: e.target.value }))}
-              />
-            </div>
-
-            <button type="submit" className="btn" disabled={loading}>
-              {loading ? <><Loader2 size={16} /> Saving...</> : <><Save size={16} /> Save Workout</>}
-            </button>
-          </form>
-        </SpotlightCard>
-      </TideReveal>
-
-      {/* History + Chart */}
-      <div className="bento-asymmetric">
-        <TideReveal delay={0.05}>
-          <SpotlightCard hoverLift={false}>
-            <div className="card-header">
-              <div className="card-title">
-                <span className="card-title-icon"><Dumbbell size={16} /></span>
-                Training Log ({filteredWorkouts.length})
+                </div>
+                <div className="form-group">
+                  <label htmlFor="calories-burned">Calories (auto if empty)</label>
+                  <input
+                    type="number"
+                    id="calories-burned"
+                    min="1"
+                    placeholder="Auto MET"
+                    value={form.caloriesBurned}
+                    onChange={e => setForm(p => ({ ...p, caloriesBurned: e.target.value }))}
+                  />
+                </div>
               </div>
-            </div>
 
-            <div style={{ marginBottom: '1rem' }}>
-              <SegmentedControl
-                options={FILTER_OPTIONS}
-                value={filterType}
-                onChange={setFilterType}
-                layoutId="fitness-filter-pill"
-              />
-            </div>
+              <div className="form-group">
+                <label>Intensity</label>
+                <SegmentedControl
+                  options={INTENSITY_OPTIONS}
+                  value={form.intensity}
+                  onChange={val => setForm(p => ({ ...p, intensity: val }))}
+                  layoutId="builder-intensity-pill"
+                />
+              </div>
 
-            {filteredWorkouts.length === 0 ? (
-              <p style={{ textAlign: 'center', padding: '2rem 1rem', color: 'var(--text-secondary)' }}>
-                No workouts logged in this category yet.
-              </p>
-            ) : (
-              <ul id="workout-list" className="tracker-list">
+              <div className="form-group">
+                <label>Exercises</label>
                 <AnimatePresence>
-                  {filteredWorkouts.map((item) => {
-                    const id = item.id || item._id
-                    const date = item.date ? new Date(item.date).toLocaleDateString() : 'Today'
-                    const exSummary = item.exercises?.length
-                      ? item.exercises.map(ex => `${ex.name}${ex.sets ? ` (${ex.sets}×${ex.reps || '-'})` : ''}`).join(', ')
-                      : ''
-
-                    return (
-                      <motion.li
-                        key={id}
-                        layout
-                        initial={{ opacity: 0, y: 12 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        exit={{ opacity: 0, x: -20 }}
-                      >
-                        <div style={{ flex: 1 }}>
-                          <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
-                            <span style={{ fontWeight: 700 }}>{item.name}</span>
-                            <span className="badge badge-primary" style={{ textTransform: 'capitalize' }}>{item.type}</span>
-                          </div>
-                          <div style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', marginTop: '0.2rem' }}>
-                            {item.duration} min • {item.intensity} • {date}
-                          </div>
-                          {exSummary && (
-                            <div style={{ fontSize: '0.76rem', color: 'var(--text-muted)', marginTop: '0.25rem' }}>
-                              {exSummary}
-                            </div>
-                          )}
-                          {item.notes && (
-                            <div style={{ fontSize: '0.76rem', color: 'var(--text-secondary)', fontStyle: 'italic', marginTop: '0.2rem' }}>
-                              {item.notes}
-                            </div>
-                          )}
-                        </div>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-                          <span className="mono" style={{ fontWeight: 700, color: 'var(--success)' }}>
-                            {item.caloriesBurned} cal
-                          </span>
-                          <button
-                            type="button"
-                            className="list-btn delete"
-                            onClick={() => deleteWorkout(id)}
-                            title="Delete workout"
-                          >
-                            <Trash2 size={16} />
-                          </button>
-                        </div>
-                      </motion.li>
-                    )
-                  })}
+                  {exercises.map((ex, i) => (
+                    <ExerciseRow
+                      key={i}
+                      exercise={ex}
+                      index={i}
+                      onChange={updateExercise}
+                      onRemove={removeExercise}
+                      canRemove={exercises.length > 1}
+                    />
+                  ))}
                 </AnimatePresence>
-              </ul>
-            )}
+                <button
+                  type="button"
+                  className="btn btn-outline btn-sm"
+                  style={{ marginTop: '0.4rem' }}
+                  onClick={addExercise}
+                >
+                  <Plus size={14} /> Add Exercise
+                </button>
+              </div>
+
+              <div className="form-group">
+                <label htmlFor="workout-notes">Notes</label>
+                <textarea
+                  id="workout-notes"
+                  placeholder="RPE, PR highlights, recovery..."
+                  value={form.notes}
+                  onChange={e => setForm(p => ({ ...p, notes: e.target.value }))}
+                />
+              </div>
+
+              <button type="submit" className="btn" style={{ width: '100%' }} disabled={loading}>
+                {loading ? <><Loader2 size={16} className="spin-icon" /> Saving...</> : <><Save size={16} /> Log Workout</>}
+              </button>
+            </form>
           </SpotlightCard>
         </TideReveal>
 
-        <TideReveal delay={0.1}>
-          <SpotlightCard accent="cyan" hoverLift={false}>
-            <div className="card-header">
-              <div className="card-title">
-                <span className="card-title-icon"><PieChart size={16} /></span>
-                Training Distribution
+        <div style={{ display: 'grid', gap: '1.25rem', alignContent: 'start' }}>
+          <TideReveal delay={0.08}>
+            <SpotlightCard accent="cyan" hoverLift={false}>
+              <div className="card-header">
+                <div className="card-title">
+                  <span className="card-title-icon"><PieChart size={15} /></span>
+                  Discipline Mix
+                </div>
+                <span className="badge badge-primary mono">{workouts.length} total</span>
               </div>
-            </div>
-            <div className="chart-container">
-              <Doughnut
-                data={doughnutData}
-                options={getChartOptions(isDark, { noScales: true })}
-              />
-            </div>
-          </SpotlightCard>
-        </TideReveal>
+              <div className="chart-container" style={{ height: '220px' }}>
+                <Doughnut data={doughnutData} options={getChartOptions(isDark, { noScales: true })} />
+              </div>
+            </SpotlightCard>
+          </TideReveal>
+
+          <TideReveal delay={0.12}>
+            <SpotlightCard hoverLift={false}>
+              <div className="card-header">
+                <div className="card-title">Training Log ({filteredWorkouts.length})</div>
+              </div>
+
+              <div style={{ marginBottom: '1rem' }}>
+                <SegmentedControl
+                  options={FILTER_OPTIONS}
+                  value={filterType}
+                  onChange={setFilterType}
+                  layoutId="fitness-filter-pill"
+                />
+              </div>
+
+              {filteredWorkouts.length === 0 ? (
+                <p style={{ textAlign: 'center', padding: '1.8rem 1rem', color: 'var(--text-secondary)' }}>
+                  No workouts in this filter yet.
+                </p>
+              ) : (
+                <ul id="workout-list" className="tracker-list">
+                  <AnimatePresence>
+                    {filteredWorkouts.map(item => {
+                      const id = item.id || item._id
+                      const date = item.date ? new Date(item.date).toLocaleDateString() : 'Today'
+                      const exSummary = item.exercises?.length
+                        ? item.exercises.map(ex => `${ex.name}${ex.sets ? ` (${ex.sets}×${ex.reps || '-'})` : ''}`).join(', ')
+                        : ''
+
+                      return (
+                        <motion.li
+                          key={id}
+                          layout
+                          initial={{ opacity: 0, y: 10 }}
+                          animate={{ opacity: 1, y: 0 }}
+                          exit={{ opacity: 0, x: -18 }}
+                        >
+                          <div style={{ flex: 1 }}>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', flexWrap: 'wrap' }}>
+                              <span style={{ fontWeight: 700 }}>{item.name}</span>
+                              <span className="badge badge-primary" style={{ textTransform: 'capitalize' }}>{item.type}</span>
+                            </div>
+                            <div style={{ fontSize: '0.78rem', color: 'var(--text-secondary)', marginTop: '0.2rem' }}>
+                              {item.duration} min • {item.intensity} • {date}
+                            </div>
+                            {exSummary && (
+                              <div style={{ fontSize: '0.74rem', color: 'var(--text-muted)', marginTop: '0.2rem' }}>
+                                {exSummary}
+                              </div>
+                            )}
+                          </div>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
+                            <span className="mono" style={{ fontWeight: 700, color: 'var(--emerald)' }}>
+                              {item.caloriesBurned} cal
+                            </span>
+                            <button
+                              type="button"
+                              className="list-btn delete"
+                              onClick={() => deleteWorkout(id)}
+                              title="Delete workout"
+                            >
+                              <Trash2 size={15} />
+                            </button>
+                          </div>
+                        </motion.li>
+                      )
+                    })}
+                  </AnimatePresence>
+                </ul>
+              )}
+            </SpotlightCard>
+          </TideReveal>
+        </div>
       </div>
 
       <Toast toast={toast} />

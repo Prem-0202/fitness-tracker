@@ -3,10 +3,6 @@ import { useNavigate, Link, Navigate } from 'react-router-dom'
 import { motion } from 'framer-motion'
 import {
   Activity,
-  ShieldCheck,
-  RefreshCw,
-  PieChart,
-  Trophy,
   User,
   Mail,
   Lock,
@@ -18,18 +14,14 @@ import {
   UserPlus,
   Loader2,
   Sun,
-  Moon
+  Moon,
+  ShieldCheck,
+  Target,
+  Sparkles
 } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
 import { useTheme } from '../context/ThemeContext'
 import { useToast, Toast } from '../utils/toast'
-
-const FEATURES = [
-  { icon: ShieldCheck, color: 'purple', title: 'Private & Encrypted', desc: 'JWT authentication & hashed credentials' },
-  { icon: RefreshCw, color: 'cyan', title: 'Synced with Prisma', desc: 'Reliable MongoDB persistence across devices' },
-  { icon: PieChart, color: 'green', title: 'Auto Macro Targets', desc: 'Personalized calories, protein & carbs' },
-  { icon: Trophy, color: 'orange', title: 'Streaks & Milestones', desc: 'Unlock achievements as you stay consistent' }
-]
 
 export default function Register() {
   const { login, token } = useAuth()
@@ -87,9 +79,9 @@ export default function Register() {
       })
       const data = await res.json()
       if (data.success) {
-        showToast('Account created! Preparing your studio...', 'success')
+        showToast('Profile calibrated! Launching dashboard...', 'success')
         login(data.token, data.user)
-        setTimeout(() => navigate('/dashboard'), 450)
+        setTimeout(() => navigate('/dashboard'), 400)
       } else {
         showToast(data.message || 'Registration failed', 'error')
       }
@@ -102,9 +94,10 @@ export default function Register() {
 
   return (
     <div className="auth-layout">
-      <div className="ambient-aurora" aria-hidden="true">
-        <div className="aurora-orb aurora-orb-1" />
-        <div className="aurora-orb aurora-orb-2" />
+      <div className="ambient-stage" aria-hidden="true">
+        <div className="stage-grid" />
+        <div className="stage-glow stage-glow-volt" />
+        <div className="stage-glow stage-glow-cyan" />
       </div>
 
       <button
@@ -114,63 +107,73 @@ export default function Register() {
         title="Toggle Theme"
         style={{ position: 'fixed', top: '1.25rem', right: '1.25rem', zIndex: 20 }}
       >
-        {isDark ? <Sun size={17} /> : <Moon size={17} />}
+        {isDark ? <Sun size={16} /> : <Moon size={16} />}
       </button>
 
-      <div className="left-panel">
+      <div className="auth-showcase" style={{ position: 'relative', zIndex: 1 }}>
+        <div className="dock-brand">
+          <div className="dock-brand-mark">
+            <Activity size={18} strokeWidth={2.5} />
+          </div>
+          <span className="dock-brand-name">TrackBuddy</span>
+          <span className="dock-brand-tag">Bio-Studio</span>
+        </div>
+
         <motion.div
-          className="brand"
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.6 }}
+          transition={{ duration: 0.65 }}
         >
-          <motion.div
-            className="brand-icon"
-            animate={{ y: [0, -7, 0] }}
-            transition={{ repeat: Infinity, duration: 3.4, ease: 'easeInOut' }}
-          >
-            <Activity size={34} />
-          </motion.div>
-          <h1>TrackBuddy</h1>
-          <p>Start your data-driven wellness journey</p>
+          <div className="page-kicker">Biometric Calibration</div>
+          <h1 style={{ fontSize: 'clamp(2.1rem, 3.2vw, 2.9rem)', fontWeight: 800, lineHeight: 1.06, marginBottom: '1rem' }}>
+            Built for athletes &amp; <span style={{ color: 'var(--volt)' }}>daily clarity.</span>
+          </h1>
+          <p style={{ color: 'var(--text-secondary)', maxWidth: '430px', fontSize: '0.95rem', marginBottom: '2rem' }}>
+            Enter your baseline biometrics once — we automatically calculate your BMR, daily calories, and protein/carb/fat budgets.
+          </p>
+
+          <div style={{ display: 'grid', gap: '0.85rem', maxWidth: '420px' }}>
+            <div className="spotlight-card" style={{ padding: '1rem 1.2rem', display: 'flex', alignItems: 'center', gap: '0.9rem' }}>
+              <div className="kpi-badge volt"><Target size={18} /></div>
+              <div>
+                <div style={{ fontWeight: 700, fontSize: '0.9rem' }}>Adaptive Macro Targets</div>
+                <div style={{ fontSize: '0.78rem', color: 'var(--text-secondary)' }}>Goal-tuned calorie &amp; macro breakdown</div>
+              </div>
+            </div>
+            <div className="spotlight-card" style={{ padding: '1rem 1.2rem', display: 'flex', alignItems: 'center', gap: '0.9rem' }}>
+              <div className="kpi-badge cyan"><Sparkles size={18} /></div>
+              <div>
+                <div style={{ fontWeight: 700, fontSize: '0.9rem' }}>Tide Scroll Telemetry</div>
+                <div style={{ fontSize: '0.78rem', color: 'var(--text-secondary)' }}>Fluid scroll-driven analytics &amp; hydration waves</div>
+              </div>
+            </div>
+            <div className="spotlight-card" style={{ padding: '1rem 1.2rem', display: 'flex', alignItems: 'center', gap: '0.9rem' }}>
+              <div className="kpi-badge emerald"><ShieldCheck size={18} /></div>
+              <div>
+                <div style={{ fontWeight: 700, fontSize: '0.9rem' }}>Prisma MongoDB Sync</div>
+                <div style={{ fontSize: '0.78rem', color: 'var(--text-secondary)' }}>Persisted across workouts, meals &amp; check-ins</div>
+              </div>
+            </div>
+          </div>
         </motion.div>
 
-        <div className="features">
-          {FEATURES.map((f, idx) => {
-            const Icon = f.icon
-            return (
-              <motion.div
-                key={f.title}
-                className="feature-item"
-                initial={{ opacity: 0, x: -20 }}
-                animate={{ opacity: 1, x: 0 }}
-                transition={{ delay: 0.15 + idx * 0.08, duration: 0.5 }}
-                whileHover={{ x: 5 }}
-              >
-                <div className={`feature-icon ${f.color}`}>
-                  <Icon size={19} />
-                </div>
-                <div className="feature-text">
-                  <strong>{f.title}</strong>
-                  <span>{f.desc}</span>
-                </div>
-              </motion.div>
-            )
-          })}
+        <div className="mono" style={{ fontSize: '0.74rem', color: 'var(--text-muted)' }}>
+          Takes under 30 seconds to calibrate
         </div>
       </div>
 
-      <div className="right-panel">
+      <div className="auth-form-stage" style={{ zIndex: 1 }}>
         <motion.div
           className="form-card"
-          style={{ maxWidth: '510px' }}
-          initial={{ opacity: 0, y: 24, scale: 0.98 }}
+          style={{ maxWidth: '500px' }}
+          initial={{ opacity: 0, y: 22, scale: 0.98 }}
           animate={{ opacity: 1, y: 0, scale: 1 }}
           transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
         >
           <div className="form-header">
+            <div className="page-kicker">Onboarding</div>
             <h2>Create Account</h2>
-            <p>Tailored calorie &amp; macro targets generated automatically</p>
+            <p>Set your baseline metrics and training objective</p>
           </div>
 
           <form id="register-form" onSubmit={handleSubmit}>
@@ -183,7 +186,7 @@ export default function Register() {
                 </div>
               </div>
               <div className="form-group">
-                <label htmlFor="reg-email">Email Address</label>
+                <label htmlFor="reg-email">Email</label>
                 <div className="input-wrapper">
                   <input type="email" id="reg-email" placeholder="you@example.com" value={form.email} onChange={update('email')} required />
                   <span className="input-icon"><Mail size={16} /></span>
@@ -198,7 +201,7 @@ export default function Register() {
                   <input
                     type={showPw ? 'text' : 'password'}
                     id="reg-password"
-                    placeholder="Min 6 characters"
+                    placeholder="Min 6 chars"
                     value={form.password}
                     onChange={update('password')}
                     required
@@ -211,12 +214,12 @@ export default function Register() {
                 </div>
               </div>
               <div className="form-group">
-                <label htmlFor="confirm-password">Confirm Password</label>
+                <label htmlFor="confirm-password">Confirm</label>
                 <div className="input-wrapper">
                   <input
                     type={showPw ? 'text' : 'password'}
                     id="confirm-password"
-                    placeholder="Confirm password"
+                    placeholder="Repeat password"
                     value={form.confirmPassword}
                     onChange={update('confirmPassword')}
                     required
@@ -227,16 +230,14 @@ export default function Register() {
             </div>
 
             {form.password && (
-              <div style={{ marginTop: '-0.5rem', marginBottom: '1rem' }}>
-                <div className="progress-container" style={{ height: '5px' }}>
-                  <div
-                    className="progress-bar"
-                    style={{
-                      width: `${(pwScore / 4) * 100}%`,
-                      background: pwScore <= 1 ? 'var(--gradient-danger)' : pwScore <= 2 ? 'var(--gradient-warning)' : 'var(--gradient-success)'
-                    }}
-                  />
-                </div>
+              <div className="progress-container" style={{ height: '4px', marginBottom: '0.9rem', marginTop: '-0.4rem' }}>
+                <div
+                  className="progress-bar"
+                  style={{
+                    width: `${(pwScore / 4) * 100}%`,
+                    background: pwScore <= 1 ? 'var(--grad-ember)' : pwScore <= 2 ? 'var(--grad-amber)' : 'var(--grad-emerald)'
+                  }}
+                />
               </div>
             )}
 
@@ -276,7 +277,7 @@ export default function Register() {
             </div>
 
             <div className="form-group">
-              <label htmlFor="fitnessGoals">Fitness Goal</label>
+              <label htmlFor="fitnessGoals">Training Objective</label>
               <select id="fitnessGoals" value={form.fitnessGoals} onChange={update('fitnessGoals')} required>
                 <option value="weight_loss">Weight Loss</option>
                 <option value="muscle_gain">Muscle Gain</option>
@@ -287,21 +288,13 @@ export default function Register() {
             </div>
 
             <button type="submit" className="submit-btn" id="register-btn" disabled={loading}>
-              {loading ? (
-                <>
-                  <Loader2 size={18} /> Creating Account...
-                </>
-              ) : (
-                <>
-                  <UserPlus size={18} /> Create Account
-                </>
-              )}
+              {loading ? <><Loader2 size={17} className="spin-icon" /> Calibrating...</> : <><UserPlus size={17} /> Launch Studio</>}
             </button>
           </form>
 
           <div className="divider">or</div>
           <div className="auth-footer">
-            Already have an account? <Link to="/signin">Sign in</Link>
+            Already registered? <Link to="/signin">Sign in</Link>
           </div>
         </motion.div>
       </div>

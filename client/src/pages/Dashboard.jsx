@@ -16,17 +16,21 @@ import {
   Printer,
   RefreshCw,
   ArrowUpRight,
-  Calculator,
   BarChart3
 } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
 import { useTheme } from '../context/ThemeContext'
 import ProtectedLayout from '../components/ProtectedLayout'
-import PageHeader from '../components/PageHeader'
 import '../components/ChartConfig'
 import { getChartOptions } from '../components/ChartConfig'
-import { TideParallax, TideReveal, TideStagger, TideStaggerItem } from '../components/TideScroll'
-import { SpotlightCard, AnimatedNumber, AnimatedRing } from '../components/MotionPrimitives'
+import {
+  TideParallax,
+  TideHorizonDivider,
+  TideReveal,
+  TideStagger,
+  TideStaggerItem
+} from '../components/TideScroll'
+import { SpotlightCard, AnimatedNumber, ConcentricRings } from '../components/MotionPrimitives'
 import { useToast, Toast } from '../utils/toast'
 import { getLocalDateKey } from '../utils/date'
 
@@ -47,7 +51,7 @@ function getGreeting() {
   return 'Good evening'
 }
 
-function DashboardContent({ onOpenMenu }) {
+function DashboardContent() {
   const { user, token } = useAuth()
   const { isDark } = useTheme()
   const { toast, showToast } = useToast()
@@ -83,6 +87,9 @@ function DashboardContent({ onOpenMenu }) {
 
   useEffect(() => {
     loadDashboard()
+    const onRefresh = () => loadDashboard(true)
+    window.addEventListener('trackbuddy:data-updated', onRefresh)
+    return () => window.removeEventListener('trackbuddy:data-updated', onRefresh)
   }, [loadDashboard])
 
   function handleExportCSV() {
@@ -126,14 +133,22 @@ function DashboardContent({ onOpenMenu }) {
   const achievements = dash?.achievements || []
   const recentActivities = dash?.recentActivities || []
 
+  const calPct = Math.min(100, (todayStats.caloriesConsumed / Math.max(1, todayStats.calorieTarget)) * 100)
+  const hydroPct = Math.min(100, (todayStats.waterGlasses / Math.max(1, todayStats.waterTarget)) * 100)
+
+  const totalMacroG = Math.max(1, todayStats.proteinConsumed + todayStats.carbsConsumed + todayStats.fatConsumed)
+  const pShare = Math.round((todayStats.proteinConsumed / totalMacroG) * 100)
+  const cShare = Math.round((todayStats.carbsConsumed / totalMacroG) * 100)
+  const fShare = Math.max(0, 100 - pShare - cShare)
+
   const chartData = {
     labels: series.map(d => d.label),
     datasets: [
       {
-        label: 'Calories Consumed',
+        label: 'Intake (kcal)',
         data: series.map(d => d.caloriesConsumed),
-        borderColor: '#6366f1',
-        backgroundColor: 'rgba(99, 102, 241, 0.16)',
+        borderColor: isDark ? '#c8ff00' : '#111827',
+        backgroundColor: isDark ? 'rgba(200, 255, 0, 0.12)' : 'rgba(17, 24, 39, 0.08)',
         borderWidth: 2.5,
         tension: 0.42,
         fill: true,
@@ -141,10 +156,10 @@ function DashboardContent({ onOpenMenu }) {
         pointHoverRadius: 6
       },
       {
-        label: 'Calories Burned',
+        label: 'Burned (kcal)',
         data: series.map(d => d.caloriesBurned),
-        borderColor: '#10b981',
-        backgroundColor: 'rgba(16, 185, 129, 0.14)',
+        borderColor: '#22d3ee',
+        backgroundColor: 'rgba(34, 211, 238, 0.12)',
         borderWidth: 2.5,
         tension: 0.42,
         fill: true,
@@ -154,39 +169,38 @@ function DashboardContent({ onOpenMenu }) {
     ]
   }
 
-  const proteinPct = Math.min(100, (todayStats.proteinConsumed / (profile?.dailyProteinTarget || 150)) * 100)
-  const carbsPct = Math.min(100, (todayStats.carbsConsumed / (profile?.dailyCarbsTarget || 250)) * 100)
-  const fatPct = Math.min(100, (todayStats.fatConsumed / (profile?.dailyFatTarget || 65)) * 100)
-
   return (
     <>
-      <PageHeader
-        title="Wellness Studio"
-        subtitle="Live biometric telemetry synced via Prisma"
-        onMenuClick={onOpenMenu}
-      />
-
-      {/* Parallax Hero Banner */}
+      {/* Editorial Hero Stage with Concentric Readiness Rings */}
       <TideParallax offset={14}>
-        <motion.div
-          className="hero-banner"
-          initial={{ opacity: 0, y: 18 }}
+        <motion.section
+          className="hero-stage"
+          initial={{ opacity: 0, y: 16 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
+          transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
         >
-          <div style={{ position: 'relative', zIndex: 1 }}>
-            <div className="hero-kicker">
-              <Sparkles size={13} /> Daily Readiness &amp; Energy Balance
+          <div>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem', alignItems: 'center' }}>
+              <span className="hero-pill-chip">
+                <Sparkles size={12} color="#c8ff00" /> LIVE TELEMETRY
+              </span>
+              <span className="hero-pill-chip" style={{ textTransform: 'capitalize' }}>
+                Goal: {(profile?.fitnessGoals || 'maintenance').replace(/_/g, ' ')}
+              </span>
             </div>
-            <h2 className="hero-title">
-              {getGreeting()}, {profile?.name?.split(' ')[0] || 'Athlete'}
-            </h2>
+
+            <h1 className="hero-headline">
+              {getGreeting()},{' '}
+              <span className="accent-word">{profile?.name?.split(' ')[0] || 'Athlete'}.</span>
+            </h1>
+
             <p className="hero-sub">
-              You&apos;ve completed <strong className="mono">{weeklyStats.workoutsCompleted}</strong> workout
-              {weeklyStats.workoutsCompleted === 1 ? '' : 's'} this week and burned{' '}
-              <strong className="mono">{weeklyStats.totalCaloriesBurned.toLocaleString()}</strong> kcal.
+              You&apos;ve logged <strong className="mono">{weeklyStats.workoutsCompleted}</strong> session
+              {weeklyStats.workoutsCompleted === 1 ? '' : 's'} this week with{' '}
+              <strong className="mono">{weeklyStats.totalCaloriesBurned.toLocaleString()}</strong> kcal burned.
             </p>
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.6rem', marginTop: '1.1rem' }}>
+
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.6rem', marginTop: '1.35rem' }}>
               <Link to="/fitness" className="btn btn-sm">
                 <Dumbbell size={15} /> Log Workout
               </Link>
@@ -194,7 +208,7 @@ function DashboardContent({ onOpenMenu }) {
                 <Utensils size={15} /> Log Meal
               </Link>
               <Link to="/hydration" className="btn btn-outline btn-sm">
-                <Droplets size={15} /> Hydrate
+                <Droplets size={15} /> Log Water
               </Link>
               <button
                 type="button"
@@ -207,101 +221,85 @@ function DashboardContent({ onOpenMenu }) {
             </div>
           </div>
 
-          <div style={{ position: 'relative', zIndex: 1, display: 'flex', alignItems: 'center', gap: '1.25rem' }}>
-            <AnimatedRing
-              value={healthScore}
-              max={100}
-              size={140}
-              strokeWidth={11}
-              color="#6366f1"
-              secondaryColor="#06b6d4"
-              label="Health Score"
-              sublabel="out of 100"
-              idSuffix="hero-score"
-            />
+          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '0.75rem' }}>
+            <ConcentricRings score={healthScore} caloriesPct={calPct} hydrationPct={hydroPct} size={192} />
+            <div style={{ display: 'flex', gap: '0.9rem', fontSize: '0.72rem', color: 'var(--text-secondary)' }}>
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.3rem' }}>
+                <span style={{ width: 8, height: 8, borderRadius: '50%', background: '#c8ff00' }} /> Score
+              </span>
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.3rem' }}>
+                <span style={{ width: 8, height: 8, borderRadius: '50%', background: '#34d399' }} /> Intake
+              </span>
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.3rem' }}>
+                <span style={{ width: 8, height: 8, borderRadius: '50%', background: '#22d3ee' }} /> Tide
+              </span>
+            </div>
           </div>
-        </motion.div>
+        </motion.section>
       </TideParallax>
 
-      {/* KPI Bento Grid */}
-      <TideStagger className="dashboard-grid">
+      {/* 4-Column KPI Bento Strip */}
+      <TideStagger className="bento-kpi-grid">
         <TideStaggerItem>
-          <SpotlightCard accent="indigo">
-            <div className="stat-top-bar indigo" />
-            <div className="stat-header">
-              <div className="stat-title">Calories Consumed</div>
-              <div className="stat-icon indigo">
-                <Utensils size={18} />
-              </div>
+          <SpotlightCard accent="volt">
+            <div className="kpi-top">
+              <span className="kpi-label">Daily Intake</span>
+              <span className="kpi-badge volt"><Utensils size={16} /></span>
             </div>
-            <div className="stat-value">
-              <AnimatedNumber value={todayStats.caloriesConsumed} />
-            </div>
-            <div className="stat-change">
-              Target: <span className="mono">{todayStats.calorieTarget.toLocaleString()}</span> kcal
+            <div className="kpi-value"><AnimatedNumber value={todayStats.caloriesConsumed} /></div>
+            <div className="kpi-foot">
+              <span>Target <span className="mono">{todayStats.calorieTarget.toLocaleString()}</span></span>
+              <span className="mono" style={{ color: 'var(--volt)' }}>{Math.round(calPct)}%</span>
             </div>
           </SpotlightCard>
         </TideStaggerItem>
 
         <TideStaggerItem>
-          <SpotlightCard accent="emerald">
-            <div className="stat-top-bar emerald" />
-            <div className="stat-header">
-              <div className="stat-title">Weekly Burn</div>
-              <div className="stat-icon emerald">
-                <Flame size={18} />
-              </div>
+          <SpotlightCard accent="ember">
+            <div className="kpi-top">
+              <span className="kpi-label">Weekly Burn</span>
+              <span className="kpi-badge ember"><Flame size={16} /></span>
             </div>
-            <div className="stat-value">
-              <AnimatedNumber value={weeklyStats.totalCaloriesBurned} />
-            </div>
-            <div className="stat-change up">
-              Today: <span className="mono">{todayStats.caloriesBurned}</span> kcal
+            <div className="kpi-value"><AnimatedNumber value={weeklyStats.totalCaloriesBurned} /></div>
+            <div className="kpi-foot">
+              <span>Today <span className="mono">{todayStats.caloriesBurned}</span> cal</span>
+              <span className="mono" style={{ color: 'var(--emerald)' }}>{weeklyStats.totalDuration}m</span>
             </div>
           </SpotlightCard>
         </TideStaggerItem>
 
         <TideStaggerItem>
           <SpotlightCard accent="cyan">
-            <div className="stat-top-bar cyan" />
-            <div className="stat-header">
-              <div className="stat-title">Hydration Tide</div>
-              <div className="stat-icon cyan">
-                <Droplets size={18} />
-              </div>
+            <div className="kpi-top">
+              <span className="kpi-label">Hydration Tide</span>
+              <span className="kpi-badge cyan"><Droplets size={16} /></span>
             </div>
-            <div className="stat-value mono">
+            <div className="kpi-value mono">
               <AnimatedNumber value={todayStats.waterGlasses} />/{todayStats.waterTarget}
             </div>
-            <div className="stat-change">
-              {Math.round((todayStats.waterGlasses / Math.max(1, todayStats.waterTarget)) * 100)}% •{' '}
-              <span className="mono">{todayStats.waterMl}ml</span>
+            <div className="kpi-foot">
+              <span className="mono">{todayStats.waterMl} ml</span>
+              <span className="mono" style={{ color: 'var(--cyan)' }}>{Math.round(hydroPct)}%</span>
             </div>
           </SpotlightCard>
         </TideStaggerItem>
 
         <TideStaggerItem>
           <SpotlightCard accent="amber">
-            <div className="stat-top-bar amber" />
-            <div className="stat-header">
-              <div className="stat-title">Workout Streak</div>
-              <div className="stat-icon amber">
-                <Zap size={18} />
-              </div>
+            <div className="kpi-top">
+              <span className="kpi-label">Active Streak</span>
+              <span className="kpi-badge amber"><Zap size={16} /></span>
             </div>
-            <div className="stat-value">
-              <AnimatedNumber value={streak} suffix="d" />
-            </div>
-            <div style={{ display: 'flex', gap: '0.35rem', marginTop: '0.45rem' }}>
+            <div className="kpi-value"><AnimatedNumber value={streak} suffix="d" /></div>
+            <div style={{ display: 'flex', gap: '0.35rem', marginTop: '0.35rem' }}>
               {Array.from({ length: 7 }, (_, i) => (
                 <span
                   key={i}
                   style={{
-                    width: 10,
-                    height: 10,
-                    borderRadius: '50%',
-                    background: i < Math.min(streak, 7) ? '#f59e0b' : 'var(--ring-track)',
-                    boxShadow: i < Math.min(streak, 7) ? '0 0 8px rgba(245, 158, 11, 0.5)' : 'none'
+                    flex: 1,
+                    height: 6,
+                    borderRadius: 99,
+                    background: i < Math.min(streak, 7) ? 'var(--amber)' : 'var(--ring-track)'
                   }}
                 />
               ))}
@@ -310,30 +308,32 @@ function DashboardContent({ onOpenMenu }) {
         </TideStaggerItem>
       </TideStagger>
 
-      {/* Weekly Energy Overview Chart */}
+      <TideHorizonDivider />
+
+      {/* Energy Flow Chart */}
       <TideReveal className="section-gap">
         <SpotlightCard hoverLift={false}>
           <div className="card-header">
             <div className="card-title">
               <span className="card-title-icon"><Activity size={16} /></span>
-              7-Day Energy Flow (Intake vs Burn)
+              7-Day Energy Flow
             </div>
             <div className="card-actions">
               <button type="button" className="btn btn-outline btn-sm" onClick={handleExportCSV}>
-                <Download size={14} /> Export CSV
+                <Download size={14} /> CSV
               </button>
               <button type="button" className="btn btn-outline btn-sm" onClick={() => window.print()}>
                 <Printer size={14} /> Print
               </button>
               <Link to="/reports" className="btn btn-sm">
-                <BarChart3 size={14} /> Full Reports
+                <BarChart3 size={14} /> Analytics
               </Link>
             </div>
           </div>
 
           <div className="chart-container">
             {loading ? (
-              <div className="loading-screen" style={{ minHeight: '260px', background: 'transparent' }}>
+              <div className="loading-screen" style={{ minHeight: '250px', background: 'transparent' }}>
                 <div className="spinner" />
               </div>
             ) : (
@@ -343,132 +343,97 @@ function DashboardContent({ onOpenMenu }) {
         </SpotlightCard>
       </TideReveal>
 
-      {/* Asymmetric Bento: Macro & BMI + Recent Activity */}
+      {/* Macro Balance + Recent Activity */}
       <div className="bento-asymmetric">
-        <TideReveal delay={0.05}>
-          <SpotlightCard accent="cyan" hoverLift={false}>
+        <TideReveal delay={0.04}>
+          <SpotlightCard accent="emerald" hoverLift={false}>
             <div className="card-header">
               <div className="card-title">
                 <span className="card-title-icon"><HeartPulse size={16} /></span>
-                Today&apos;s Macro &amp; Body Readiness
+                Macro Split &amp; Body Index
               </div>
               <Link to="/profile" className="btn btn-outline btn-sm">
-                <Calculator size={14} /> {bmi.value ? `BMI ${bmi.value}` : 'Set Metrics'}
+                {bmi.value ? `BMI ${bmi.value}` : 'Set Biometrics'} <ArrowUpRight size={14} />
               </Link>
             </div>
 
-            <div style={{ display: 'grid', gap: '1.05rem' }}>
-              <div>
-                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.84rem' }}>
-                  <span style={{ fontWeight: 600 }}>Protein</span>
-                  <span className="mono">
-                    {todayStats.proteinConsumed}g / {profile?.dailyProteinTarget ?? 150}g
-                  </span>
+            <div className="macro-ratio-bar" aria-label="Macro ratio distribution">
+              <div style={{ width: `${pShare || 33}%`, background: '#34d399' }} />
+              <div style={{ width: `${cShare || 34}%`, background: '#22d3ee' }} />
+              <div style={{ width: `${fShare || 33}%`, background: '#fbbf24' }} />
+            </div>
+
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '0.75rem', marginBottom: '1.15rem' }}>
+              <div className="progress-card" style={{ padding: '0.85rem' }}>
+                <div className="mono" style={{ fontWeight: 800, color: 'var(--emerald)', fontSize: '1.15rem' }}>
+                  {todayStats.proteinConsumed}g
                 </div>
-                <div className="progress-container">
-                  <motion.div
-                    className="progress-bar"
-                    style={{ background: 'var(--gradient-success)' }}
-                    initial={{ width: 0 }}
-                    whileInView={{ width: `${proteinPct}%` }}
-                    viewport={{ once: true }}
-                    transition={{ duration: 0.9, ease: [0.22, 1, 0.36, 1] }}
-                  />
+                <div className="progress-label">Protein / {profile?.dailyProteinTarget ?? 150}g</div>
+              </div>
+              <div className="progress-card" style={{ padding: '0.85rem' }}>
+                <div className="mono" style={{ fontWeight: 800, color: 'var(--cyan)', fontSize: '1.15rem' }}>
+                  {todayStats.carbsConsumed}g
+                </div>
+                <div className="progress-label">Carbs / {profile?.dailyCarbsTarget ?? 250}g</div>
+              </div>
+              <div className="progress-card" style={{ padding: '0.85rem' }}>
+                <div className="mono" style={{ fontWeight: 800, color: 'var(--amber)', fontSize: '1.15rem' }}>
+                  {todayStats.fatConsumed}g
+                </div>
+                <div className="progress-label">Fat / {profile?.dailyFatTarget ?? 65}g</div>
+              </div>
+            </div>
+
+            <div
+              style={{
+                padding: '0.9rem 1rem',
+                borderRadius: '14px',
+                background: 'var(--bg-subtle)',
+                border: '1px solid var(--border)',
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'center'
+              }}
+            >
+              <div>
+                <div className="kpi-label">Body Mass Index</div>
+                <div style={{ fontWeight: 600, fontSize: '0.9rem', marginTop: '0.15rem' }}>
+                  {bmi.category || 'Configure height & weight in Profile'}
                 </div>
               </div>
-
-              <div>
-                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.84rem' }}>
-                  <span style={{ fontWeight: 600 }}>Carbohydrates</span>
-                  <span className="mono">
-                    {todayStats.carbsConsumed}g / {profile?.dailyCarbsTarget ?? 250}g
-                  </span>
-                </div>
-                <div className="progress-container">
-                  <motion.div
-                    className="progress-bar"
-                    style={{ background: 'var(--gradient-accent)' }}
-                    initial={{ width: 0 }}
-                    whileInView={{ width: `${carbsPct}%` }}
-                    viewport={{ once: true }}
-                    transition={{ duration: 0.9, delay: 0.08, ease: [0.22, 1, 0.36, 1] }}
-                  />
-                </div>
-              </div>
-
-              <div>
-                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.84rem' }}>
-                  <span style={{ fontWeight: 600 }}>Healthy Fats</span>
-                  <span className="mono">
-                    {todayStats.fatConsumed}g / {profile?.dailyFatTarget ?? 65}g
-                  </span>
-                </div>
-                <div className="progress-container">
-                  <motion.div
-                    className="progress-bar"
-                    style={{ background: 'var(--gradient-warning)' }}
-                    initial={{ width: 0 }}
-                    whileInView={{ width: `${fatPct}%` }}
-                    viewport={{ once: true }}
-                    transition={{ duration: 0.9, delay: 0.15, ease: [0.22, 1, 0.36, 1] }}
-                  />
-                </div>
-              </div>
-
-              <div
-                style={{
-                  marginTop: '0.4rem',
-                  padding: '0.9rem 1rem',
-                  borderRadius: '12px',
-                  background: 'var(--surface-subtle)',
-                  border: '1px solid var(--border)',
-                  display: 'flex',
-                  justifyContent: 'space-between',
-                  alignItems: 'center'
-                }}
-              >
-                <div>
-                  <div style={{ fontSize: '0.74rem', color: 'var(--text-muted)', fontWeight: 700, textTransform: 'uppercase' }}>
-                    Body Mass Index
-                  </div>
-                  <div style={{ fontSize: '0.92rem', fontWeight: 600 }}>
-                    {bmi.category || 'Add height & weight in Health Profile'}
-                  </div>
-                </div>
-                <div className="mono" style={{ fontSize: '1.5rem', fontWeight: 800, color: 'var(--primary-light)' }}>
-                  {bmi.value ?? '--'}
-                </div>
+              <div className="mono" style={{ fontSize: '1.6rem', fontWeight: 800, color: 'var(--volt)' }}>
+                {bmi.value ?? '--'}
               </div>
             </div>
           </SpotlightCard>
         </TideReveal>
 
-        <TideReveal delay={0.1}>
-          <SpotlightCard accent="emerald" hoverLift={false}>
+        <TideReveal delay={0.08}>
+          <SpotlightCard accent="cyan" hoverLift={false}>
             <div className="card-header">
               <div className="card-title">
                 <span className="card-title-icon"><Activity size={16} /></span>
-                Recent Activity
+                Recent Telemetry
               </div>
               <Link to="/fitness" className="btn btn-outline btn-sm">
-                View All <ArrowUpRight size={14} />
+                Training Log <ArrowUpRight size={14} />
               </Link>
             </div>
 
             {recentActivities.length === 0 ? (
-              <div style={{ textAlign: 'center', padding: '2rem 1rem', color: 'var(--text-secondary)' }}>
-                <p style={{ marginBottom: '0.9rem' }}>No activity logged yet today.</p>
+              <div style={{ textAlign: 'center', padding: '2.2rem 1rem', color: 'var(--text-secondary)' }}>
+                <p style={{ marginBottom: '0.85rem' }}>No workouts or meals logged yet.</p>
                 <Link to="/fitness" className="btn btn-sm">
-                  <Dumbbell size={14} /> Log First Workout
+                  <Dumbbell size={14} /> Log First Session
                 </Link>
               </div>
             ) : (
               <ul className="tracker-list">
-                {recentActivities.map((act) => (
+                {recentActivities.map(act => (
                   <li key={`${act.kind}-${act.id}`}>
                     <div>
-                      <div style={{ fontWeight: 600, fontSize: '0.9rem' }}>{act.title}</div>
-                      <div style={{ fontSize: '0.77rem', color: 'var(--text-secondary)' }}>
+                      <div style={{ fontWeight: 700, fontSize: '0.88rem' }}>{act.title}</div>
+                      <div style={{ fontSize: '0.76rem', color: 'var(--text-secondary)' }}>
                         {act.subtitle} • {new Date(act.date).toLocaleDateString()}
                       </div>
                     </div>
@@ -483,21 +448,21 @@ function DashboardContent({ onOpenMenu }) {
         </TideReveal>
       </div>
 
-      {/* Achievements Shelf */}
+      {/* Achievements */}
       <TideReveal>
         <SpotlightCard accent="amber" hoverLift={false}>
           <div className="card-header">
             <div className="card-title">
               <span className="card-title-icon"><Trophy size={16} /></span>
-              Milestones &amp; Achievements
+              Milestones &amp; Badges
             </div>
             <span className="badge badge-primary mono">
-              {achievements.filter(a => a.earned).length}/{achievements.length} Unlocked
+              {achievements.filter(a => a.earned).length}/{achievements.length} Earned
             </span>
           </div>
 
           <div className="achievements-grid">
-            {achievements.map((b) => {
+            {achievements.map(b => {
               const Icon = ACHIEVEMENT_ICONS[b.icon] || Trophy
               return (
                 <motion.div
@@ -507,7 +472,7 @@ function DashboardContent({ onOpenMenu }) {
                   transition={{ type: 'spring', stiffness: 320, damping: 24 }}
                 >
                   <div className="badge-icon-wrap">
-                    <Icon size={20} />
+                    <Icon size={19} />
                   </div>
                   <div className="badge-title">{b.title}</div>
                   <div className="badge-desc">{b.desc}</div>

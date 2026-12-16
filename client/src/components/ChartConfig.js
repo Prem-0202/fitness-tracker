@@ -24,9 +24,9 @@ ChartJS.register(
 )
 
 export function getChartOptions(isDark, extra = {}) {
-  const tickColor = isDark ? '#94a3b8' : '#475569'
-  const gridColor = isDark ? 'rgba(148, 163, 184, 0.08)' : 'rgba(15, 23, 42, 0.07)'
-  const legendColor = isDark ? '#e2e8f0' : '#0f172a'
+  const tickColor = isDark ? '#9ca3af' : '#4b5563'
+  const gridColor = isDark ? 'rgba(255, 255, 255, 0.06)' : 'rgba(15, 23, 42, 0.07)'
+  const legendColor = isDark ? '#f5f7fa' : '#0d0e12'
 
   return {
     responsive: true,
@@ -39,19 +39,19 @@ export function getChartOptions(isDark, extra = {}) {
           usePointStyle: true,
           pointStyle: 'circle',
           padding: 18,
-          font: { family: "'Inter', sans-serif", size: 12, weight: '500' }
+          font: { family: "'Inter', sans-serif", size: 12, weight: '600' }
         },
         ...(extra.legend || {})
       },
       tooltip: {
-        backgroundColor: isDark ? 'rgba(15, 23, 42, 0.94)' : 'rgba(255, 255, 255, 0.96)',
-        titleColor: isDark ? '#f8fafc' : '#0f172a',
-        bodyColor: isDark ? '#cbd5e1' : '#334155',
-        borderColor: isDark ? 'rgba(99, 102, 241, 0.35)' : 'rgba(99, 102, 241, 0.25)',
+        backgroundColor: isDark ? 'rgba(11, 13, 18, 0.96)' : 'rgba(255, 255, 255, 0.98)',
+        titleColor: isDark ? '#f5f7fa' : '#0d0e12',
+        bodyColor: isDark ? '#d1d5db' : '#374151',
+        borderColor: isDark ? 'rgba(200, 255, 0, 0.3)' : 'rgba(17, 24, 39, 0.2)',
         borderWidth: 1,
         padding: 12,
-        cornerRadius: 10,
-        titleFont: { family: "'Plus Jakarta Sans', sans-serif", size: 13, weight: '700' },
+        cornerRadius: 12,
+        titleFont: { family: "'Outfit', sans-serif", size: 13, weight: '700' },
         bodyFont: { family: "'JetBrains Mono', monospace", size: 12 }
       }
     },

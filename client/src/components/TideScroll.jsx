@@ -6,7 +6,6 @@ import {
   useScroll,
   useSpring,
   useTransform,
-  useVelocity,
   AnimatePresence
 } from 'framer-motion'
 import { ArrowUp, Waves } from 'lucide-react'
@@ -82,12 +81,8 @@ export function TideScrollIndicator() {
   const [percent, setPercent] = useState(0)
 
   useEffect(() => {
-    const unsubY = scrollY.on('change', (latest) => {
-      setShowFloating(latest > 200)
-    })
-    const unsubP = scrollYProgress.on('change', (latest) => {
-      setPercent(Math.round(latest * 100))
-    })
+    const unsubY = scrollY.on('change', (latest) => setShowFloating(latest > 180))
+    const unsubP = scrollYProgress.on('change', (latest) => setPercent(Math.round(latest * 100)))
     return () => {
       unsubY()
       unsubP()
@@ -96,12 +91,10 @@ export function TideScrollIndicator() {
 
   return (
     <>
-      {/* Top kinetic Tide scroll rail */}
       <div className="tide-progress-track" aria-hidden="true">
         <motion.div className="tide-progress-fill" style={{ scaleX }} />
       </div>
 
-      {/* Floating Tide scroll telemetry pill */}
       <AnimatePresence>
         {showFloating && (
           <motion.button
@@ -111,8 +104,8 @@ export function TideScrollIndicator() {
             initial={{ opacity: 0, y: 24, scale: 0.85 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 20, scale: 0.85 }}
-            whileHover={{ scale: 1.05, y: -2 }}
-            whileTap={{ scale: 0.95 }}
+            whileHover={{ scale: 1.06, y: -2 }}
+            whileTap={{ scale: 0.94 }}
             transition={{ type: 'spring', stiffness: 360, damping: 26 }}
             title="Scroll back to top"
           >
@@ -126,7 +119,7 @@ export function TideScrollIndicator() {
   )
 }
 
-export function TideParallax({ children, offset = 40, className = '', style = {} }) {
+export function TideParallax({ children, offset = 24, className = '', style = {} }) {
   const ref = useRef(null)
   const { scrollYProgress } = useScroll({
     target: ref,
@@ -142,24 +135,47 @@ export function TideParallax({ children, offset = 40, className = '', style = {}
   )
 }
 
-export function TideVelocityDrift({ children, className = '' }) {
-  const { scrollY } = useScroll()
-  const scrollVelocity = useVelocity(scrollY)
-  const smoothVelocity = useSpring(scrollVelocity, { damping: 50, stiffness: 350 })
-  const skewY = useTransform(smoothVelocity, [-1800, 1800], [-1.8, 1.8])
+export function TideHorizonDivider() {
+  const ref = useRef(null)
+  const { scrollYProgress } = useScroll({
+    target: ref,
+    offset: ['start 95%', 'end 30%']
+  })
+  const pathLength = useSpring(scrollYProgress, { stiffness: 120, damping: 24 })
 
   return (
-    <motion.div className={className} style={{ skewY }}>
-      {children}
-    </motion.div>
+    <div ref={ref} style={{ margin: '0.25rem 0 1.35rem', height: '24px', overflow: 'hidden' }} aria-hidden="true">
+      <svg viewBox="0 0 1200 28" preserveAspectRatio="none" style={{ width: '100%', height: '100%' }}>
+        <defs>
+          <linearGradient id="tideHorizonGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+            <stop offset="0%" stopColor="var(--volt)" stopOpacity="0.15" />
+            <stop offset="50%" stopColor="var(--cyan)" stopOpacity="0.7" />
+            <stop offset="100%" stopColor="var(--emerald)" stopOpacity="0.15" />
+          </linearGradient>
+        </defs>
+        <path
+          d="M 0 14 Q 150 2 300 14 T 600 14 T 900 14 T 1200 14"
+          fill="none"
+          stroke="var(--border)"
+          strokeWidth="1"
+        />
+        <motion.path
+          d="M 0 14 Q 150 2 300 14 T 600 14 T 900 14 T 1200 14"
+          fill="none"
+          stroke="url(#tideHorizonGrad)"
+          strokeWidth="2"
+          style={{ pathLength }}
+        />
+      </svg>
+    </div>
   )
 }
 
 export function TideReveal({
   children,
   delay = 0,
-  y = 26,
-  scale = 0.98,
+  y = 24,
+  scale = 0.985,
   className = '',
   style = {}
 }) {
@@ -167,35 +183,27 @@ export function TideReveal({
     <motion.div
       className={className}
       style={style}
-      initial={{ opacity: 0, y, scale, filter: 'blur(6px)' }}
+      initial={{ opacity: 0, y, scale, filter: 'blur(5px)' }}
       whileInView={{ opacity: 1, y: 0, scale: 1, filter: 'blur(0px)' }}
-      viewport={{ once: true, amount: 0.1 }}
-      transition={{
-        duration: 0.62,
-        delay,
-        ease: [0.22, 1, 0.36, 1]
-      }}
+      viewport={{ once: true, amount: 0.08 }}
+      transition={{ duration: 0.58, delay, ease: [0.22, 1, 0.36, 1] }}
     >
       {children}
     </motion.div>
   )
 }
 
-export function TideStagger({ children, className = '', stagger = 0.06, style = {} }) {
+export function TideStagger({ children, className = '', stagger = 0.055, style = {} }) {
   return (
     <motion.div
       className={className}
       style={style}
       initial="hidden"
       whileInView="visible"
-      viewport={{ once: true, amount: 0.08 }}
+      viewport={{ once: true, amount: 0.06 }}
       variants={{
         hidden: {},
-        visible: {
-          transition: {
-            staggerChildren: stagger
-          }
-        }
+        visible: { transition: { staggerChildren: stagger } }
       }}
     >
       {children}
@@ -209,13 +217,13 @@ export function TideStaggerItem({ children, className = '', style = {} }) {
       className={className}
       style={style}
       variants={{
-        hidden: { opacity: 0, y: 20, scale: 0.97, filter: 'blur(4px)' },
+        hidden: { opacity: 0, y: 18, scale: 0.975, filter: 'blur(4px)' },
         visible: {
           opacity: 1,
           y: 0,
           scale: 1,
           filter: 'blur(0px)',
-          transition: { duration: 0.55, ease: [0.22, 1, 0.36, 1] }
+          transition: { duration: 0.5, ease: [0.22, 1, 0.36, 1] }
         }
       }}
     >
@@ -233,33 +241,29 @@ export function TideWaveMeter({ percentage = 0, label = '', sublabel = '' }) {
       <svg viewBox="0 0 180 180" className="tide-wave-svg" role="img" aria-label={`Hydration ${clamped}%`}>
         <defs>
           <linearGradient id="tideWaterGrad" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="#22d3ee" stopOpacity="0.92" />
-            <stop offset="60%" stopColor="#06b6d4" stopOpacity="0.96" />
-            <stop offset="100%" stopColor="#6366f1" stopOpacity="0.95" />
+            <stop offset="0%" stopColor="#67e8f9" stopOpacity="0.95" />
+            <stop offset="55%" stopColor="#06b6d4" stopOpacity="0.96" />
+            <stop offset="100%" stopColor="#0284c7" stopOpacity="0.98" />
           </linearGradient>
           <clipPath id="tideCircleClip">
             <circle cx="90" cy="90" r="80" />
           </clipPath>
         </defs>
 
-        {/* Outer orbital ring */}
-        <circle cx="90" cy="90" r="84" fill="none" stroke="rgba(6, 182, 212, 0.2)" strokeWidth="2" />
-        <circle cx="90" cy="90" r="80" fill="rgba(6, 182, 212, 0.05)" />
+        <circle cx="90" cy="90" r="84" fill="none" stroke="rgba(34, 211, 238, 0.25)" strokeWidth="2" />
+        <circle cx="90" cy="90" r="80" fill="rgba(34, 211, 238, 0.05)" />
 
-        {/* Dual rising waves clipped inside sphere */}
         <g clipPath="url(#tideCircleClip)">
           <motion.g
             animate={{ y: fillY }}
             transition={{ type: 'spring', stiffness: 90, damping: 16 }}
           >
-            {/* Back slower wave */}
             <motion.path
               d="M -180 10 Q -135 -4 -90 10 T 0 10 T 90 10 T 180 10 T 270 10 T 360 10 L 360 220 L -180 220 Z"
-              fill="rgba(6, 182, 212, 0.42)"
+              fill="rgba(34, 211, 238, 0.38)"
               animate={{ x: [0, 180] }}
               transition={{ repeat: Infinity, duration: 5.5, ease: 'linear' }}
             />
-            {/* Front luminous wave */}
             <motion.path
               d="M -180 12 Q -135 24 -90 12 T 0 12 T 90 12 T 180 12 T 270 12 T 360 12 L 360 220 L -180 220 Z"
               fill="url(#tideWaterGrad)"
@@ -269,11 +273,10 @@ export function TideWaveMeter({ percentage = 0, label = '', sublabel = '' }) {
           </motion.g>
         </g>
 
-        {/* Specular highlight arc */}
         <path
           d="M 38 56 A 64 64 0 0 1 82 26"
           fill="none"
-          stroke="rgba(255,255,255,0.35)"
+          stroke="rgba(255,255,255,0.38)"
           strokeWidth="3"
           strokeLinecap="round"
         />

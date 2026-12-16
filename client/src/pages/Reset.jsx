@@ -14,51 +14,43 @@ export default function Reset() {
     localStorage.clear()
     sessionStorage.clear()
     setCleared(true)
-    setTimeout(() => navigate('/signin'), 1200)
+    setTimeout(() => navigate('/signin'), 1100)
   }
 
   return (
-    <div className="auth-layout" style={{ justifyContent: 'center', alignItems: 'center', padding: '2rem' }}>
-      <div className="ambient-aurora" aria-hidden="true">
-        <div className="aurora-orb aurora-orb-1" />
-        <div className="aurora-orb aurora-orb-2" />
+    <div className="auth-layout" style={{ gridTemplateColumns: '1fr', placeItems: 'center', padding: '2rem' }}>
+      <div className="ambient-stage" aria-hidden="true">
+        <div className="stage-grid" />
+        <div className="stage-glow stage-glow-volt" />
+        <div className="stage-glow stage-glow-cyan" />
       </div>
 
       <motion.div
         className="form-card"
-        style={{ maxWidth: '460px', textAlign: 'center' }}
+        style={{ maxWidth: '450px', textAlign: 'center', position: 'relative', zIndex: 1 }}
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
       >
         <div
-          style={{
-            width: 56,
-            height: 56,
-            borderRadius: 16,
-            background: cleared ? 'rgba(16, 185, 129, 0.16)' : 'rgba(99, 102, 241, 0.16)',
-            color: cleared ? 'var(--success)' : 'var(--primary-light)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            margin: '0 auto 1.25rem'
-          }}
+          className={`kpi-badge ${cleared ? 'emerald' : 'volt'}`}
+          style={{ width: 54, height: 54, borderRadius: 16, margin: '0 auto 1.2rem' }}
         >
-          {cleared ? <CheckCircle2 size={28} /> : <ShieldAlert size={28} />}
+          {cleared ? <CheckCircle2 size={26} /> : <ShieldAlert size={26} />}
         </div>
 
         <h2 style={{ fontSize: '1.5rem', fontWeight: 800, marginBottom: '0.5rem' }}>
-          {cleared ? 'Session Cleared' : 'Session & Cache Recovery'}
+          {cleared ? 'Session Cleared' : 'Session Recovery'}
         </h2>
         <p style={{ color: 'var(--text-secondary)', fontSize: '0.9rem', marginBottom: '1.5rem' }}>
           {cleared
-            ? 'Local tokens and cached telemetry cleared. Redirecting to Sign In...'
-            : 'If you are experiencing login issues or stale tokens, clear your local browser session below. To change your password while signed in, visit Health Profile.'}
+            ? 'Local tokens and cached telemetry cleared. Returning to Sign In...'
+            : 'Clear local auth tokens and browser cache if you experience login trouble. To change your password while signed in, visit Profile.'}
         </p>
 
         {!cleared && (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.7rem' }}>
             <button type="button" className="submit-btn" onClick={handleClearSession}>
-              <RotateCcw size={17} /> Clear Local Session &amp; Sign In
+              <RotateCcw size={16} /> Clear Session &amp; Sign In
             </button>
             <Link to="/signin" className="btn btn-outline" style={{ width: '100%' }}>
               <ArrowLeft size={16} /> Back to Sign In

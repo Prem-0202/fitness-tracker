@@ -18,7 +18,7 @@ import ProtectedLayout from '../components/ProtectedLayout'
 import PageHeader from '../components/PageHeader'
 import '../components/ChartConfig'
 import { getChartOptions } from '../components/ChartConfig'
-import { TideParallax, TideReveal } from '../components/TideScroll'
+import { TideParallax, TideHorizonDivider, TideReveal } from '../components/TideScroll'
 import { SpotlightCard, SegmentedControl, AnimatedNumber } from '../components/MotionPrimitives'
 import { useToast, Toast } from '../utils/toast'
 
@@ -34,7 +34,7 @@ const REPORT_TYPES = [
   { value: 'hydration', label: 'Hydration' }
 ]
 
-function ReportsContent({ onOpenMenu }) {
+function ReportsContent() {
   const { token } = useAuth()
   const { isDark } = useTheme()
   const { toast, showToast } = useToast()
@@ -87,6 +87,9 @@ function ReportsContent({ onOpenMenu }) {
 
   useEffect(() => {
     fetchAllReportData()
+    const onRefresh = () => fetchAllReportData()
+    window.addEventListener('trackbuddy:data-updated', onRefresh)
+    return () => window.removeEventListener('trackbuddy:data-updated', onRefresh)
   }, [fetchAllReportData])
 
   async function handleProgressSubmit(e) {
@@ -210,16 +213,16 @@ function ReportsContent({ onOpenMenu }) {
           {
             label: 'Calories Burned',
             data: ordered.map(w => w.caloriesBurned),
-            borderColor: '#6366f1',
-            backgroundColor: 'rgba(99, 102, 241, 0.16)',
+            borderColor: isDark ? '#c8ff00' : '#111827',
+            backgroundColor: isDark ? 'rgba(200, 255, 0, 0.14)' : 'rgba(17, 24, 39, 0.08)',
             tension: 0.35,
             fill: true
           },
           {
             label: 'Duration (min)',
             data: ordered.map(w => w.duration),
-            borderColor: '#10b981',
-            backgroundColor: 'rgba(16, 185, 129, 0.12)',
+            borderColor: '#22d3ee',
+            backgroundColor: 'rgba(34, 211, 238, 0.12)',
             tension: 0.35,
             fill: true
           }
@@ -234,8 +237,8 @@ function ReportsContent({ onOpenMenu }) {
           {
             label: 'Water Glasses (250ml)',
             data: hydration.map(h => h.glasses),
-            borderColor: '#06b6d4',
-            backgroundColor: 'rgba(6, 182, 212, 0.16)',
+            borderColor: '#22d3ee',
+            backgroundColor: 'rgba(34, 211, 238, 0.16)',
             tension: 0.35,
             fill: true
           }
@@ -249,24 +252,24 @@ function ReportsContent({ onOpenMenu }) {
         {
           label: 'Weight (kg)',
           data: progressStats.map(p => p.weight),
-          borderColor: '#6366f1',
-          backgroundColor: 'rgba(99, 102, 241, 0.16)',
+          borderColor: isDark ? '#c8ff00' : '#111827',
+          backgroundColor: isDark ? 'rgba(200, 255, 0, 0.14)' : 'rgba(17, 24, 39, 0.08)',
           tension: 0.35,
           fill: true
         },
         {
           label: 'Body Fat (%)',
           data: progressStats.map(p => p.bodyFat),
-          borderColor: '#f59e0b',
-          backgroundColor: 'rgba(245, 158, 11, 0.12)',
+          borderColor: '#fb7185',
+          backgroundColor: 'rgba(251, 113, 133, 0.12)',
           tension: 0.35,
           fill: true
         },
         {
           label: 'Muscle Mass (kg)',
           data: progressStats.map(p => p.muscleMass),
-          borderColor: '#10b981',
-          backgroundColor: 'rgba(16, 185, 129, 0.12)',
+          borderColor: '#34d399',
+          backgroundColor: 'rgba(52, 211, 153, 0.12)',
           tension: 0.35,
           fill: true
         }
@@ -280,35 +283,30 @@ function ReportsContent({ onOpenMenu }) {
   return (
     <>
       <PageHeader
-        title="Reports &amp; Body Telemetry"
-        subtitle="Longitudinal body metrics, workout trends &amp; exports"
-        onMenuClick={onOpenMenu}
+        kicker="Executive Analytics"
+        title="Reports &amp; Body Lab"
+        subtitle="Longitudinal composition trends, training volume, and exports"
+        actions={
+          <>
+            <button type="button" className="btn btn-outline btn-sm" onClick={() => window.print()}>
+              <Printer size={14} /> Print / PDF
+            </button>
+            <button type="button" className="btn btn-outline btn-sm" onClick={exportCSV}>
+              <FileSpreadsheet size={14} /> CSV
+            </button>
+            <button type="button" className="btn btn-sm" onClick={exportChartPNG} disabled={!hasChartPoints}>
+              <ImageIcon size={14} /> PNG
+            </button>
+          </>
+        }
       />
 
-      {/* Export & Filters */}
+      {/* Filter Controls + Chart */}
       <TideParallax offset={10} className="section-gap">
         <SpotlightCard hoverLift={false}>
-          <div className="card-header">
-            <div className="card-title">
-              <span className="card-title-icon"><BarChart3 size={16} /></span>
-              Analytics Controls
-            </div>
-            <div className="card-actions">
-              <button type="button" className="btn btn-outline btn-sm" onClick={() => window.print()}>
-                <Printer size={14} /> Print / PDF
-              </button>
-              <button type="button" className="btn btn-outline btn-sm" onClick={exportCSV}>
-                <FileSpreadsheet size={14} /> Export CSV
-              </button>
-              <button type="button" className="btn btn-sm" onClick={exportChartPNG} disabled={!hasChartPoints}>
-                <ImageIcon size={14} /> Export PNG
-              </button>
-            </div>
-          </div>
-
-          <div className="bento-two" style={{ marginBottom: 0 }}>
+          <div className="bento-two" style={{ marginBottom: '1.25rem' }}>
             <div>
-              <label>Timeframe</label>
+              <label>Time Window</label>
               <SegmentedControl
                 options={PERIOD_OPTIONS}
                 value={periodDays}
@@ -317,7 +315,7 @@ function ReportsContent({ onOpenMenu }) {
               />
             </div>
             <div>
-              <label>Dataset</label>
+              <label>Telemetry Stream</label>
               <SegmentedControl
                 options={REPORT_TYPES}
                 value={reportType}
@@ -326,19 +324,14 @@ function ReportsContent({ onOpenMenu }) {
               />
             </div>
           </div>
-        </SpotlightCard>
-      </TideParallax>
 
-      {/* Main Chart */}
-      <TideReveal className="section-gap">
-        <SpotlightCard accent="indigo" hoverLift={false}>
-          <div className="card-header">
+          <div className="card-header" style={{ marginBottom: '0.75rem' }}>
             <div className="card-title">
-              <span className="card-title-icon"><BarChart3 size={16} /></span>
+              <span className="card-title-icon"><BarChart3 size={15} /></span>
               {reportType === 'progress'
                 ? 'Body Composition Timeline'
                 : reportType === 'workouts'
-                  ? 'Workout Output Timeline'
+                  ? 'Training Output Timeline'
                   : 'Hydration Consistency Timeline'}
             </div>
             <span className="badge badge-primary mono">Last {periodDays} days</span>
@@ -357,18 +350,20 @@ function ReportsContent({ onOpenMenu }) {
             )}
           </div>
         </SpotlightCard>
-      </TideReveal>
+      </TideParallax>
 
-      {/* Body Progress Check-in */}
-      <TideReveal className="section-gap">
+      <TideHorizonDivider />
+
+      {/* Body Check-ins */}
+      <TideReveal>
         <SpotlightCard accent="emerald" hoverLift={false}>
           <div className="card-header">
             <div className="card-title">
-              <span className="card-title-icon"><Scale size={16} /></span>
-              Body Progress Check-ins
+              <span className="card-title-icon"><Scale size={15} /></span>
+              Body Check-Ins ({progressList.length})
             </div>
             <button type="button" className="btn btn-sm" onClick={() => setShowForm(v => !v)}>
-              <Plus size={14} /> {showForm ? 'Close Form' : 'Log Check-in'}
+              <Plus size={14} /> {showForm ? 'Close Form' : 'New Check-In'}
             </button>
           </div>
 
@@ -419,10 +414,10 @@ function ReportsContent({ onOpenMenu }) {
                 </div>
                 <div className="form-group">
                   <label htmlFor="progress-notes">Notes</label>
-                  <textarea id="progress-notes" placeholder="Energy, measurements context..." value={progressForm.notes} onChange={upd('notes')} />
+                  <textarea id="progress-notes" placeholder="Morning fasted weigh-in..." value={progressForm.notes} onChange={upd('notes')} />
                 </div>
                 <button type="submit" className="btn" disabled={saving}>
-                  {saving ? <><Loader2 size={15} /> Saving...</> : <><Save size={15} /> Save Check-in</>}
+                  {saving ? <><Loader2 size={15} className="spin-icon" /> Saving...</> : <><Save size={15} /> Save Check-In</>}
                 </button>
               </motion.form>
             )}
@@ -452,6 +447,12 @@ function ReportsContent({ onOpenMenu }) {
                   <div className="progress-label">Waist</div>
                 </div>
               )}
+              {latest.measurements?.chest != null && (
+                <div className="progress-card">
+                  <div className="progress-value"><AnimatedNumber value={latest.measurements.chest} decimals={1} suffix=" cm" /></div>
+                  <div className="progress-label">Chest</div>
+                </div>
+              )}
             </div>
           )}
 
@@ -465,7 +466,7 @@ function ReportsContent({ onOpenMenu }) {
                       {entry.bodyFat != null ? ` • ${entry.bodyFat}% BF` : ''}
                       {entry.muscleMass != null ? ` • ${entry.muscleMass} kg muscle` : ''}
                     </div>
-                    <div style={{ fontSize: '0.78rem', color: 'var(--text-secondary)' }}>
+                    <div style={{ fontSize: '0.77rem', color: 'var(--text-secondary)' }}>
                       {new Date(entry.date || entry.createdAt).toLocaleDateString()}
                       {entry.notes ? ` — ${entry.notes}` : ''}
                     </div>

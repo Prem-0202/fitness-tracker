@@ -3,10 +3,6 @@ import { useNavigate, Link, Navigate } from 'react-router-dom'
 import { motion } from 'framer-motion'
 import {
   Activity,
-  LineChart,
-  Droplets,
-  Utensils,
-  Dumbbell,
   Mail,
   Lock,
   Eye,
@@ -14,18 +10,15 @@ import {
   LogIn,
   Loader2,
   Sun,
-  Moon
+  Moon,
+  Flame,
+  Droplets,
+  Zap
 } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
 import { useTheme } from '../context/ThemeContext'
+import { ConcentricRings } from '../components/MotionPrimitives'
 import { useToast, Toast } from '../utils/toast'
-
-const FEATURES = [
-  { icon: LineChart, color: 'purple', title: 'Smart Telemetry', desc: 'Real-time health score & energy trends' },
-  { icon: Droplets, color: 'cyan', title: 'Tide Hydration', desc: 'Fluid intake tracking with live wave telemetry' },
-  { icon: Utensils, color: 'green', title: 'Macro Precision', desc: 'Log meals with protein, carbs & fat goals' },
-  { icon: Dumbbell, color: 'orange', title: 'Workout Studio', desc: 'Templates, streaks & personal records' }
-]
 
 export default function SignIn() {
   const { login, token } = useAuth()
@@ -57,9 +50,9 @@ export default function SignIn() {
         if (remember) localStorage.setItem('rememberEmail', email)
         else localStorage.removeItem('rememberEmail')
 
-        showToast('Welcome back! Opening your dashboard...', 'success')
+        showToast('Authenticated. Entering TrackBuddy Studio...', 'success')
         login(data.token, data.user)
-        setTimeout(() => navigate('/dashboard'), 450)
+        setTimeout(() => navigate('/dashboard'), 400)
       } else {
         setLoading(false)
         showToast(data.message || 'Invalid credentials. Please try again.', 'error')
@@ -72,9 +65,10 @@ export default function SignIn() {
 
   return (
     <div className="auth-layout">
-      <div className="ambient-aurora" aria-hidden="true">
-        <div className="aurora-orb aurora-orb-1" />
-        <div className="aurora-orb aurora-orb-2" />
+      <div className="ambient-stage" aria-hidden="true">
+        <div className="stage-grid" />
+        <div className="stage-glow stage-glow-volt" />
+        <div className="stage-glow stage-glow-cyan" />
       </div>
 
       <button
@@ -84,62 +78,74 @@ export default function SignIn() {
         title="Toggle Theme"
         style={{ position: 'fixed', top: '1.25rem', right: '1.25rem', zIndex: 20 }}
       >
-        {isDark ? <Sun size={17} /> : <Moon size={17} />}
+        {isDark ? <Sun size={16} /> : <Moon size={16} />}
       </button>
 
-      <div className="left-panel">
+      <div className="auth-showcase" style={{ position: 'relative', zIndex: 1 }}>
+        <div className="dock-brand">
+          <div className="dock-brand-mark">
+            <Activity size={18} strokeWidth={2.5} />
+          </div>
+          <span className="dock-brand-name">TrackBuddy</span>
+          <span className="dock-brand-tag">Bio-Studio</span>
+        </div>
+
         <motion.div
-          className="brand"
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.6 }}
+          transition={{ duration: 0.65 }}
         >
-          <motion.div
-            className="brand-icon"
-            animate={{ y: [0, -7, 0] }}
-            transition={{ repeat: Infinity, duration: 3.4, ease: 'easeInOut' }}
-          >
-            <Activity size={34} />
-          </motion.div>
-          <h1>TrackBuddy</h1>
-          <p>Performance &amp; wellness telemetry</p>
+          <div className="page-kicker">Precision Performance OS</div>
+          <h1 style={{ fontSize: 'clamp(2.1rem, 3.3vw, 3rem)', fontWeight: 800, lineHeight: 1.05, marginBottom: '1rem' }}>
+            Every rep, meal &amp; tide — <span style={{ color: 'var(--volt)' }}>calibrated.</span>
+          </h1>
+          <p style={{ color: 'var(--text-secondary)', maxWidth: '430px', fontSize: '0.96rem' }}>
+            Track workouts, macro budgets, fluid balance, and body composition inside one fluid telemetry cockpit.
+          </p>
+
+          <div className="auth-telemetry-preview">
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '1.25rem' }}>
+              <ConcentricRings score={92} caloriesPct={84} hydrationPct={75} size={156} />
+              <div style={{ flex: 1, display: 'grid', gap: '0.7rem' }}>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', fontSize: '0.82rem', fontWeight: 600 }}>
+                    <Zap size={14} color="#c8ff00" /> Readiness
+                  </span>
+                  <span className="mono" style={{ fontSize: '0.84rem', color: 'var(--volt)', fontWeight: 700 }}>92%</span>
+                </div>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', fontSize: '0.82rem', fontWeight: 600 }}>
+                    <Flame size={14} color="#34d399" /> Energy
+                  </span>
+                  <span className="mono" style={{ fontSize: '0.84rem', color: 'var(--emerald)', fontWeight: 700 }}>1,840 kcal</span>
+                </div>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', fontSize: '0.82rem', fontWeight: 600 }}>
+                    <Droplets size={14} color="#22d3ee" /> Tide Level
+                  </span>
+                  <span className="mono" style={{ fontSize: '0.84rem', color: 'var(--cyan)', fontWeight: 700 }}>6 / 8 gls</span>
+                </div>
+              </div>
+            </div>
+          </div>
         </motion.div>
 
-        <div className="features">
-          {FEATURES.map((f, idx) => {
-            const Icon = f.icon
-            return (
-              <motion.div
-                key={f.title}
-                className="feature-item"
-                initial={{ opacity: 0, x: -20 }}
-                animate={{ opacity: 1, x: 0 }}
-                transition={{ delay: 0.15 + idx * 0.08, duration: 0.5 }}
-                whileHover={{ x: 5 }}
-              >
-                <div className={`feature-icon ${f.color}`}>
-                  <Icon size={19} />
-                </div>
-                <div className="feature-text">
-                  <strong>{f.title}</strong>
-                  <span>{f.desc}</span>
-                </div>
-              </motion.div>
-            )
-          })}
+        <div className="mono" style={{ fontSize: '0.74rem', color: 'var(--text-muted)' }}>
+          Encrypted JWT Auth • Real-time Prisma Persistence
         </div>
       </div>
 
-      <div className="right-panel">
+      <div className="auth-form-stage" style={{ zIndex: 1 }}>
         <motion.div
           className="form-card"
-          initial={{ opacity: 0, y: 24, scale: 0.98 }}
+          initial={{ opacity: 0, y: 22, scale: 0.98 }}
           animate={{ opacity: 1, y: 0, scale: 1 }}
           transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
         >
           <div className="form-header">
-            <h2>Welcome back</h2>
-            <p>Sign in to continue your wellness journey</p>
+            <div className="page-kicker">Member Access</div>
+            <h2>Sign In</h2>
+            <p>Resume your daily wellness telemetry</p>
           </div>
 
           <form id="signin-form" onSubmit={handleSubmit}>
@@ -154,9 +160,7 @@ export default function SignIn() {
                   onChange={e => setEmail(e.target.value)}
                   required
                 />
-                <span className="input-icon">
-                  <Mail size={16} />
-                </span>
+                <span className="input-icon"><Mail size={16} /></span>
               </div>
             </div>
 
@@ -172,9 +176,7 @@ export default function SignIn() {
                   required
                   style={{ paddingRight: '2.8rem' }}
                 />
-                <span className="input-icon">
-                  <Lock size={16} />
-                </span>
+                <span className="input-icon"><Lock size={16} /></span>
                 <button
                   type="button"
                   className="toggle-pw"
@@ -195,26 +197,17 @@ export default function SignIn() {
                 />
                 Remember email
               </label>
-              <Link to="/reset" className="forgot-link">Session / Reset help</Link>
+              <Link to="/reset" className="forgot-link">Session help</Link>
             </div>
 
             <button type="submit" className="submit-btn" id="submit-btn" disabled={loading}>
-              {loading ? (
-                <>
-                  <Loader2 size={18} className="spin-icon" /> Signing In...
-                </>
-              ) : (
-                <>
-                  <LogIn size={18} /> Sign In
-                </>
-              )}
+              {loading ? <><Loader2 size={17} className="spin-icon" /> Authenticating...</> : <><LogIn size={17} /> Enter Studio</>}
             </button>
           </form>
 
           <div className="divider">or</div>
-
           <div className="auth-footer">
-            Don&apos;t have an account? <Link to="/register">Create one free</Link>
+            New to TrackBuddy? <Link to="/register">Create free account</Link>
           </div>
         </motion.div>
       </div>

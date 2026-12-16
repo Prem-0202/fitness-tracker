@@ -15,22 +15,17 @@ import {
 import { useAuth } from '../context/AuthContext'
 import ProtectedLayout from '../components/ProtectedLayout'
 import PageHeader from '../components/PageHeader'
-import { TideParallax, TideReveal, TideStagger, TideStaggerItem } from '../components/TideScroll'
+import { TideParallax, TideHorizonDivider, TideReveal } from '../components/TideScroll'
 import { SpotlightCard, AnimatedRing, SegmentedControl, AnimatedNumber } from '../components/MotionPrimitives'
 import { useToast, Toast } from '../utils/toast'
 import { getLocalDateKey } from '../utils/date'
 
-// Nutrition database per 100g
 const FOOD_DB = {
   apple: { calories: 52, protein: 0.3, carbs: 14, fat: 0.2 },
   banana: { calories: 89, protein: 1.1, carbs: 23, fat: 0.3 },
   orange: { calories: 47, protein: 0.9, carbs: 12, fat: 0.1 },
-  grapes: { calories: 62, protein: 0.6, carbs: 16, fat: 0.2 },
-  strawberry: { calories: 32, protein: 0.7, carbs: 7.7, fat: 0.3 },
-  mango: { calories: 60, protein: 0.8, carbs: 15, fat: 0.4 },
   avocado: { calories: 160, protein: 2.0, carbs: 8.5, fat: 14.7 },
   broccoli: { calories: 34, protein: 2.8, carbs: 7.0, fat: 0.4 },
-  spinach: { calories: 23, protein: 2.9, carbs: 3.6, fat: 0.4 },
   potato: { calories: 77, protein: 2.0, carbs: 17, fat: 0.1 },
   'sweet potato': { calories: 86, protein: 1.6, carbs: 20, fat: 0.1 },
   rice: { calories: 130, protein: 2.7, carbs: 28, fat: 0.3 },
@@ -41,7 +36,6 @@ const FOOD_DB = {
   chicken: { calories: 165, protein: 31.0, carbs: 0, fat: 3.6 },
   turkey: { calories: 135, protein: 29.0, carbs: 0, fat: 1.7 },
   beef: { calories: 250, protein: 26.0, carbs: 0, fat: 15.0 },
-  fish: { calories: 206, protein: 22.0, carbs: 0, fat: 12.0 },
   salmon: { calories: 208, protein: 25.4, carbs: 0, fat: 12.4 },
   tuna: { calories: 132, protein: 29.0, carbs: 0, fat: 1.0 },
   tofu: { calories: 76, protein: 8.0, carbs: 1.9, fat: 4.8 },
@@ -51,9 +45,7 @@ const FOOD_DB = {
   cheese: { calories: 402, protein: 25.0, carbs: 1.3, fat: 33.0 },
   yogurt: { calories: 59, protein: 10.0, carbs: 3.6, fat: 0.4 },
   almonds: { calories: 579, protein: 21.2, carbs: 21.6, fat: 49.9 },
-  peanut: { calories: 567, protein: 25.8, carbs: 16.1, fat: 49.2 },
-  whey: { calories: 380, protein: 78.0, carbs: 8.0, fat: 4.0 },
-  chocolate: { calories: 546, protein: 4.9, carbs: 61, fat: 31.3 }
+  whey: { calories: 380, protein: 78.0, carbs: 8.0, fat: 4.0 }
 }
 
 const QUICK_PICKS = ['Chicken', 'Rice', 'Oats', 'Egg', 'Salmon', 'Banana', 'Yogurt', 'Almonds']
@@ -88,7 +80,7 @@ function estimateNutrition(foodName, quantity) {
   }
 }
 
-function NutritionContent({ onOpenMenu }) {
+function NutritionContent() {
   const { token, user } = useAuth()
   const { toast, showToast } = useToast()
 
@@ -132,6 +124,9 @@ function NutritionContent({ onOpenMenu }) {
 
   useEffect(() => {
     fetchDailyNutrition()
+    const onRefresh = () => fetchDailyNutrition()
+    window.addEventListener('trackbuddy:data-updated', onRefresh)
+    return () => window.removeEventListener('trackbuddy:data-updated', onRefresh)
   }, [fetchDailyNutrition])
 
   const preview = estimateNutrition(inputs.name, inputs.quantity)
@@ -165,7 +160,7 @@ function NutritionContent({ onOpenMenu }) {
       })
       const json = await res.json()
       if (json.success) {
-        showToast(`Logged ${payload.name} (${payload.calories} cal) to ${activeTab}`, 'success')
+        showToast(`Logged ${payload.name} (${payload.calories} cal)`, 'success')
         setInputs({ name: '', quantity: '100', calories: '', protein: '', carbs: '', fat: '' })
         await fetchDailyNutrition()
       } else {
@@ -201,7 +196,6 @@ function NutritionContent({ onOpenMenu }) {
     (doc.foodItems || []).map((item, idx) => ({ ...item, entryId: doc.id, itemIndex: idx }))
   )
   const mealCalories = Math.round(mealDocs.reduce((s, d) => s + (d.totalCalories || 0), 0))
-
   const mealCalSummary = (key) =>
     Math.round((daily.meals[key] || []).reduce((s, d) => s + (d.totalCalories || 0), 0))
 
@@ -213,290 +207,288 @@ function NutritionContent({ onOpenMenu }) {
   ]
 
   const { totals, goals } = daily
+  const totalMacroG = Math.max(1, totals.protein + totals.carbs + totals.fat)
+  const pShare = Math.round((totals.protein / totalMacroG) * 100)
+  const cShare = Math.round((totals.carbs / totalMacroG) * 100)
+  const fShare = Math.max(0, 100 - pShare - cShare)
 
   return (
     <>
       <PageHeader
-        title="Nutrition Intelligence"
-        subtitle="Real-time macro logging synced to MongoDB via Prisma"
-        onMenuClick={onOpenMenu}
+        kicker="Fuel &amp; Macros"
+        title="Nutrition Lab"
+        subtitle="Real-time daily energy &amp; macronutrient telemetry"
       />
 
-      {/* Macro Summary Parallax Banner */}
+      {/* Macro Command Deck */}
       <TideParallax offset={12} className="section-gap">
-        <SpotlightCard accent="indigo" hoverLift={false}>
+        <SpotlightCard accent="emerald" hoverLift={false}>
           <div className="card-header">
             <div className="card-title">
-              <span className="card-title-icon"><Target size={16} /></span>
-              Daily Calorie &amp; Macro Targets
+              <span className="card-title-icon"><Target size={15} /></span>
+              Daily Energy Budget
             </div>
-            <span className="badge badge-cyan mono">
-              Remaining: {Math.max(0, Math.round(goals.calories - totals.calories))} kcal
+            <span className="badge badge-primary mono">
+              {Math.max(0, Math.round(goals.calories - totals.calories))} kcal remaining
             </span>
           </div>
 
           <div className="bento-asymmetric" style={{ marginBottom: 0, alignItems: 'center' }}>
-            <div style={{ display: 'grid', gap: '1rem' }}>
-              <div>
-                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.85rem' }}>
-                  <span style={{ fontWeight: 600 }}>Protein</span>
-                  <span className="mono">{totals.protein}g / {goals.protein}g</span>
-                </div>
-                <div className="progress-container">
-                  <motion.div
-                    className="progress-bar"
-                    style={{ background: 'var(--gradient-success)' }}
-                    animate={{ width: `${Math.min(100, (totals.protein / Math.max(1, goals.protein)) * 100)}%` }}
-                    transition={{ duration: 0.7 }}
-                  />
-                </div>
+            <div>
+              <div className="macro-ratio-bar">
+                <div style={{ width: `${pShare || 33}%`, background: '#34d399' }} />
+                <div style={{ width: `${cShare || 34}%`, background: '#22d3ee' }} />
+                <div style={{ width: `${fShare || 33}%`, background: '#fbbf24' }} />
               </div>
 
-              <div>
-                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.85rem' }}>
-                  <span style={{ fontWeight: 600 }}>Carbohydrates</span>
-                  <span className="mono">{totals.carbs}g / {goals.carbs}g</span>
+              <div style={{ display: 'grid', gap: '0.9rem' }}>
+                <div>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.83rem' }}>
+                    <span style={{ fontWeight: 600 }}>Protein</span>
+                    <span className="mono">{totals.protein}g / {goals.protein}g</span>
+                  </div>
+                  <div className="progress-container">
+                    <motion.div
+                      className="progress-bar"
+                      style={{ background: 'var(--grad-emerald)' }}
+                      animate={{ width: `${Math.min(100, (totals.protein / Math.max(1, goals.protein)) * 100)}%` }}
+                      transition={{ duration: 0.65 }}
+                    />
+                  </div>
                 </div>
-                <div className="progress-container">
-                  <motion.div
-                    className="progress-bar"
-                    style={{ background: 'var(--gradient-accent)' }}
-                    animate={{ width: `${Math.min(100, (totals.carbs / Math.max(1, goals.carbs)) * 100)}%` }}
-                    transition={{ duration: 0.7 }}
-                  />
-                </div>
-              </div>
 
-              <div>
-                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.85rem' }}>
-                  <span style={{ fontWeight: 600 }}>Fats</span>
-                  <span className="mono">{totals.fat}g / {goals.fat}g</span>
+                <div>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.83rem' }}>
+                    <span style={{ fontWeight: 600 }}>Carbohydrates</span>
+                    <span className="mono">{totals.carbs}g / {goals.carbs}g</span>
+                  </div>
+                  <div className="progress-container">
+                    <motion.div
+                      className="progress-bar"
+                      style={{ background: 'var(--grad-cyan)' }}
+                      animate={{ width: `${Math.min(100, (totals.carbs / Math.max(1, goals.carbs)) * 100)}%` }}
+                      transition={{ duration: 0.65 }}
+                    />
+                  </div>
                 </div>
-                <div className="progress-container">
-                  <motion.div
-                    className="progress-bar"
-                    style={{ background: 'var(--gradient-warning)' }}
-                    animate={{ width: `${Math.min(100, (totals.fat / Math.max(1, goals.fat)) * 100)}%` }}
-                    transition={{ duration: 0.7 }}
-                  />
+
+                <div>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.83rem' }}>
+                    <span style={{ fontWeight: 600 }}>Fats</span>
+                    <span className="mono">{totals.fat}g / {goals.fat}g</span>
+                  </div>
+                  <div className="progress-container">
+                    <motion.div
+                      className="progress-bar"
+                      style={{ background: 'var(--grad-amber)' }}
+                      animate={{ width: `${Math.min(100, (totals.fat / Math.max(1, goals.fat)) * 100)}%` }}
+                      transition={{ duration: 0.65 }}
+                    />
+                  </div>
                 </div>
               </div>
             </div>
 
-            <div style={{ display: 'flex', justifyContent: 'center', gap: '1.5rem', alignItems: 'center' }}>
+            <div style={{ display: 'flex', justifyContent: 'center' }}>
               <AnimatedRing
                 value={totals.calories}
                 max={goals.calories}
-                size={150}
+                size={165}
                 strokeWidth={12}
-                color="#6366f1"
-                secondaryColor="#10b981"
-                label="kcal today"
-                sublabel={`Goal ${goals.calories}`}
-                idSuffix="nutrition-cal"
+                color="#c8ff00"
+                secondaryColor="#34d399"
+                label="kcal logged"
+                sublabel={`Target ${goals.calories}`}
+                idSuffix="nutrition-ring"
               />
             </div>
           </div>
         </SpotlightCard>
       </TideParallax>
 
-      {/* Meal Logger */}
-      <TideReveal className="section-gap">
-        <SpotlightCard hoverLift={false}>
-          <div className="card-header">
-            <div className="card-title">
-              <span className="card-title-icon"><Utensils size={16} /></span>
-              Log Food by Meal
-            </div>
-            <button
-              type="button"
-              className="btn btn-outline btn-sm"
-              onClick={() => setCustomMode(v => !v)}
-            >
-              <SlidersHorizontal size={14} /> {customMode ? 'Auto Estimate' : 'Custom Macros'}
-            </button>
-          </div>
+      <TideHorizonDivider />
 
-          <div style={{ marginBottom: '1.25rem' }}>
-            <SegmentedControl
-              options={mealTabs}
-              value={activeTab}
-              onChange={setActiveTab}
-              layoutId="nutrition-meal-tab"
-            />
-          </div>
-
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.45rem', marginBottom: '1rem' }}>
-            {QUICK_PICKS.map(food => (
-              <button
-                key={food}
-                type="button"
-                className="btn btn-outline btn-sm"
-                style={{ padding: '0.3rem 0.7rem', fontSize: '0.76rem' }}
-                onClick={() => setInputs(p => ({ ...p, name: food }))}
-              >
-                + {food}
+      {/* Split Workspace: Logger + Meal Breakdown */}
+      <div className="bento-asymmetric">
+        <TideReveal delay={0.04}>
+          <SpotlightCard hoverLift={false}>
+            <div className="card-header">
+              <div className="card-title">
+                <span className="card-title-icon"><Utensils size={15} /></span>
+                Meal Logger
+              </div>
+              <button type="button" className="btn btn-outline btn-sm" onClick={() => setCustomMode(v => !v)}>
+                <SlidersHorizontal size={14} /> {customMode ? 'Auto Mode' : 'Custom Macros'}
               </button>
-            ))}
-          </div>
-
-          <form onSubmit={addFood}>
-            <div className="form-row">
-              <div className="form-group">
-                <label>Food Item</label>
-                <input
-                  type="text"
-                  placeholder="e.g., Chicken, Oats, Salmon, Rice..."
-                  value={inputs.name}
-                  onChange={e => setInputs(p => ({ ...p, name: e.target.value }))}
-                  required
-                />
-              </div>
-              <div className="form-group" style={{ flex: '0 0 170px' }}>
-                <label>Quantity (grams)</label>
-                <input
-                  type="number"
-                  placeholder="100"
-                  value={inputs.quantity}
-                  onChange={e => setInputs(p => ({ ...p, quantity: e.target.value }))}
-                  min="1"
-                  required
-                />
-              </div>
             </div>
 
-            {customMode && (
+            <div style={{ marginBottom: '1rem' }}>
+              <SegmentedControl
+                options={mealTabs}
+                value={activeTab}
+                onChange={setActiveTab}
+                layoutId="nutrition-meal-tab"
+              />
+            </div>
+
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.4rem', marginBottom: '1rem' }}>
+              {QUICK_PICKS.map(food => (
+                <button
+                  key={food}
+                  type="button"
+                  className="btn btn-outline btn-sm"
+                  style={{ padding: '0.28rem 0.68rem', fontSize: '0.75rem' }}
+                  onClick={() => setInputs(p => ({ ...p, name: food }))}
+                >
+                  + {food}
+                </button>
+              ))}
+            </div>
+
+            <form onSubmit={addFood}>
               <div className="form-row">
                 <div className="form-group">
-                  <label>Calories</label>
+                  <label>Food Item</label>
                   <input
-                    type="number"
-                    placeholder={String(preview.calories)}
-                    value={inputs.calories}
-                    onChange={e => setInputs(p => ({ ...p, calories: e.target.value }))}
-                    min="0"
+                    type="text"
+                    placeholder="Chicken, Oats, Salmon, Rice..."
+                    value={inputs.name}
+                    onChange={e => setInputs(p => ({ ...p, name: e.target.value }))}
+                    required
                   />
                 </div>
-                <div className="form-group">
-                  <label>Protein (g)</label>
+                <div className="form-group" style={{ flex: '0 0 155px' }}>
+                  <label>Grams</label>
                   <input
                     type="number"
-                    step="0.1"
-                    placeholder={String(preview.protein)}
-                    value={inputs.protein}
-                    onChange={e => setInputs(p => ({ ...p, protein: e.target.value }))}
-                    min="0"
-                  />
-                </div>
-                <div className="form-group">
-                  <label>Carbs (g)</label>
-                  <input
-                    type="number"
-                    step="0.1"
-                    placeholder={String(preview.carbs)}
-                    value={inputs.carbs}
-                    onChange={e => setInputs(p => ({ ...p, carbs: e.target.value }))}
-                    min="0"
-                  />
-                </div>
-                <div className="form-group">
-                  <label>Fat (g)</label>
-                  <input
-                    type="number"
-                    step="0.1"
-                    placeholder={String(preview.fat)}
-                    value={inputs.fat}
-                    onChange={e => setInputs(p => ({ ...p, fat: e.target.value }))}
-                    min="0"
+                    placeholder="100"
+                    value={inputs.quantity}
+                    onChange={e => setInputs(p => ({ ...p, quantity: e.target.value }))}
+                    min="1"
+                    required
                   />
                 </div>
               </div>
-            )}
 
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.75rem', marginBottom: '1rem' }}>
-              {inputs.name.trim() ? (
-                <div className="badge badge-primary mono">
-                  {preview.matched ? 'Database match:' : 'Estimated:'} {preview.calories} kcal • P:{preview.protein}g • C:{preview.carbs}g • F:{preview.fat}g
+              {customMode && (
+                <div className="form-row">
+                  <div className="form-group">
+                    <label>Calories</label>
+                    <input type="number" min="0" placeholder={String(preview.calories)} value={inputs.calories} onChange={e => setInputs(p => ({ ...p, calories: e.target.value }))} />
+                  </div>
+                  <div className="form-group">
+                    <label>Protein (g)</label>
+                    <input type="number" min="0" step="0.1" placeholder={String(preview.protein)} value={inputs.protein} onChange={e => setInputs(p => ({ ...p, protein: e.target.value }))} />
+                  </div>
+                  <div className="form-group">
+                    <label>Carbs (g)</label>
+                    <input type="number" min="0" step="0.1" placeholder={String(preview.carbs)} value={inputs.carbs} onChange={e => setInputs(p => ({ ...p, carbs: e.target.value }))} />
+                  </div>
+                  <div className="form-group">
+                    <label>Fat (g)</label>
+                    <input type="number" min="0" step="0.1" placeholder={String(preview.fat)} value={inputs.fat} onChange={e => setInputs(p => ({ ...p, fat: e.target.value }))} />
+                  </div>
                 </div>
-              ) : (
-                <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>
-                  Type a food name for instant macro estimation
-                </span>
               )}
 
-              <button type="submit" className="btn" disabled={saving}>
-                {saving ? <><Loader2 size={16} /> Saving...</> : <><Plus size={16} /> Add to {activeTab}</>}
-              </button>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.75rem', marginBottom: '1.1rem' }}>
+                {inputs.name.trim() ? (
+                  <span className="badge badge-primary mono">
+                    {preview.matched ? 'Matched:' : 'Est:'} {preview.calories} cal • P:{preview.protein}g • C:{preview.carbs}g • F:{preview.fat}g
+                  </span>
+                ) : (
+                  <span style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>Type any food for instant macro estimate</span>
+                )}
+                <button type="submit" className="btn btn-sm" disabled={saving}>
+                  {saving ? <><Loader2 size={14} className="spin-icon" /> Saving...</> : <><Plus size={14} /> Add Item</>}
+                </button>
+              </div>
+            </form>
+
+            <ul className="tracker-list">
+              <AnimatePresence>
+                {flattenedMealItems.length === 0 ? (
+                  <li style={{ justifyContent: 'center', color: 'var(--text-secondary)' }}>
+                    Nothing logged for {activeTab} today.
+                  </li>
+                ) : (
+                  flattenedMealItems.map(item => (
+                    <motion.li
+                      key={`${item.entryId}-${item.itemIndex}-${item.name}`}
+                      layout
+                      initial={{ opacity: 0, y: 10 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0, x: -18 }}
+                    >
+                      <div>
+                        <div style={{ fontWeight: 700 }}>{item.name}</div>
+                        <div style={{ fontSize: '0.76rem', color: 'var(--text-secondary)' }}>
+                          {item.quantity}{item.unit || 'g'} • {item.time || 'Today'}
+                        </div>
+                        <div className="mono" style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>
+                          P:{item.protein || 0}g • C:{item.carbs || 0}g • F:{item.fat || 0}g
+                        </div>
+                      </div>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
+                        <span className="mono" style={{ fontWeight: 700, color: 'var(--volt)' }}>
+                          {Math.round(item.calories)} cal
+                        </span>
+                        <button
+                          type="button"
+                          className="list-btn delete"
+                          onClick={() => deleteItem(item.entryId, item.itemIndex)}
+                          title="Delete item"
+                        >
+                          <Trash2 size={15} />
+                        </button>
+                      </div>
+                    </motion.li>
+                  ))
+                )}
+              </AnimatePresence>
+            </ul>
+
+            <div className="tracker-total mono">
+              {activeTab.toUpperCase()} SUBTOTAL: <AnimatedNumber value={mealCalories} suffix=" kcal" />
             </div>
-          </form>
+          </SpotlightCard>
+        </TideReveal>
 
-          <ul className="tracker-list">
-            <AnimatePresence>
-              {flattenedMealItems.length === 0 ? (
-                <li style={{ justifyContent: 'center', color: 'var(--text-secondary)' }}>
-                  No items logged for {activeTab} today yet.
-                </li>
-              ) : (
-                flattenedMealItems.map((item) => (
-                  <motion.li
-                    key={`${item.entryId}-${item.itemIndex}-${item.name}`}
-                    layout
-                    initial={{ opacity: 0, y: 10 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    exit={{ opacity: 0, x: -20 }}
-                  >
-                    <div>
-                      <div style={{ fontWeight: 700 }}>{item.name}</div>
-                      <div style={{ fontSize: '0.79rem', color: 'var(--text-secondary)' }}>
-                        {item.quantity}{item.unit || 'g'} • {item.time || 'Today'}
-                      </div>
-                      <div className="mono" style={{ fontSize: '0.74rem', color: 'var(--text-muted)' }}>
-                        P: {item.protein || 0}g • C: {item.carbs || 0}g • F: {item.fat || 0}g
-                      </div>
-                    </div>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.8rem' }}>
-                      <span className="mono" style={{ fontWeight: 700, color: 'var(--primary-light)' }}>
-                        {Math.round(item.calories)} cal
+        <TideReveal delay={0.08}>
+          <div style={{ display: 'grid', gap: '0.9rem' }}>
+            {mealTabs.map(m => {
+              const Icon = m.icon
+              const itemCount = (daily.meals[m.value] || []).reduce((s, d) => s + (d.foodItems?.length || 0), 0)
+              return (
+                <SpotlightCard
+                  key={m.value}
+                  accent={activeTab === m.value ? 'volt' : 'cyan'}
+                  onClick={() => setActiveTab(m.value)}
+                  style={{
+                    cursor: 'pointer',
+                    borderColor: activeTab === m.value ? 'var(--border-volt)' : undefined
+                  }}
+                >
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+                      <span className={`kpi-badge ${activeTab === m.value ? 'volt' : 'cyan'}`}>
+                        <Icon size={16} />
                       </span>
-                      <button
-                        type="button"
-                        className="list-btn delete"
-                        onClick={() => deleteItem(item.entryId, item.itemIndex)}
-                        title="Delete food item"
-                      >
-                        <Trash2 size={15} />
-                      </button>
+                      <div>
+                        <div style={{ fontWeight: 700 }}>{m.label}</div>
+                        <div style={{ fontSize: '0.76rem', color: 'var(--text-secondary)' }}>{itemCount} item(s)</div>
+                      </div>
                     </div>
-                  </motion.li>
-                ))
-              )}
-            </AnimatePresence>
-          </ul>
-
-          <div className="tracker-total mono">
-            {activeTab.charAt(0).toUpperCase() + activeTab.slice(1)} Subtotal:{' '}
-            <AnimatedNumber value={mealCalories} suffix=" kcal" />
+                    <div className="mono" style={{ fontSize: '1.25rem', fontWeight: 800 }}>
+                      <AnimatedNumber value={Number(m.badge)} suffix=" cal" />
+                    </div>
+                  </div>
+                </SpotlightCard>
+              )
+            })}
           </div>
-        </SpotlightCard>
-      </TideReveal>
-
-      <TideStagger className="dashboard-grid" style={{ gridTemplateColumns: 'repeat(4, minmax(0, 1fr))' }}>
-        {mealTabs.map(m => (
-          <TideStaggerItem key={m.value}>
-            <SpotlightCard
-              accent="indigo"
-              onClick={() => setActiveTab(m.value)}
-              style={{ cursor: 'pointer' }}
-            >
-              <div className="stat-title">{m.label}</div>
-              <div className="stat-value" style={{ fontSize: '1.55rem', marginTop: '0.4rem' }}>
-                <AnimatedNumber value={Number(m.badge)} suffix=" cal" />
-              </div>
-              <div className="stat-change">{(daily.meals[m.value] || []).reduce((s, d) => s + (d.foodItems?.length || 0), 0)} items</div>
-            </SpotlightCard>
-          </TideStaggerItem>
-        ))}
-      </TideStagger>
+        </TideReveal>
+      </div>
 
       <Toast toast={toast} />
     </>

@@ -1,17 +1,18 @@
 import { useState, useEffect, useCallback } from 'react'
 import { Line } from 'react-chartjs-2'
-import { HeartPulse, Calculator, Save, Lock, LineChart, Loader2 } from 'lucide-react'
+import { motion } from 'framer-motion'
+import { HeartPulse, Calculator, Save, Lock, LineChart, Loader2, Shield } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
 import { useTheme } from '../context/ThemeContext'
 import ProtectedLayout from '../components/ProtectedLayout'
 import PageHeader from '../components/PageHeader'
 import '../components/ChartConfig'
 import { getChartOptions } from '../components/ChartConfig'
-import { TideParallax, TideReveal } from '../components/TideScroll'
+import { TideParallax, TideHorizonDivider, TideReveal } from '../components/TideScroll'
 import { SpotlightCard, AnimatedNumber } from '../components/MotionPrimitives'
-import { useToast, Toast } from '../utils/toast'
+import { useToast, Toast, getInitials } from '../utils/toast'
 
-function ProfileContent({ onOpenMenu }) {
+function ProfileContent() {
   const { token, fetchUserProfile } = useAuth()
   const { isDark } = useTheme()
   const { toast, showToast } = useToast()
@@ -102,7 +103,7 @@ function ProfileContent({ onOpenMenu }) {
     else if (bmi < 30) cat = 'Overweight'
     else cat = 'Obese'
     setBmiResult({ bmi, cat, date: new Date().toISOString() })
-    showToast(`BMI calculated: ${bmi} (${cat})`, 'info')
+    showToast(`BMI calibrated: ${bmi} (${cat})`, 'info')
   }
 
   async function handleSubmit(e) {
@@ -135,7 +136,7 @@ function ProfileContent({ onOpenMenu }) {
       })
       const json = await res.json()
       if (json.success) {
-        showToast('Health profile updated!', 'success')
+        showToast('Biometric profile calibrated!', 'success')
         await fetchUserProfile(token)
         await loadProfileData()
       } else {
@@ -169,7 +170,7 @@ function ProfileContent({ onOpenMenu }) {
       })
       const json = await res.json()
       if (json.success) {
-        showToast('Password updated successfully!', 'success')
+        showToast('Password updated!', 'success')
         setPwForm({ currentPassword: '', newPassword: '', confirmNew: '' })
       } else {
         showToast(json.message || 'Could not update password', 'error')
@@ -180,6 +181,9 @@ function ProfileContent({ onOpenMenu }) {
       setPwSaving(false)
     }
   }
+
+  const bmiNum = bmiResult ? parseFloat(bmiResult.bmi) : null
+  const bmiMarkerPct = bmiNum ? Math.max(4, Math.min(96, ((bmiNum - 14) / (36 - 14)) * 100)) : 50
 
   const bmiChartPoints =
     bmiHistory.length > 0
@@ -194,8 +198,8 @@ function ProfileContent({ onOpenMenu }) {
       {
         label: 'BMI',
         data: bmiChartPoints.map(p => p.bmi),
-        borderColor: '#10b981',
-        backgroundColor: 'rgba(16, 185, 129, 0.16)',
+        borderColor: '#34d399',
+        backgroundColor: 'rgba(52, 211, 153, 0.16)',
         borderWidth: 2.5,
         tension: 0.35,
         fill: true,
@@ -207,17 +211,75 @@ function ProfileContent({ onOpenMenu }) {
   return (
     <>
       <PageHeader
-        title="Health Profile &amp; Biometrics"
-        subtitle="Manage body metrics, nutrition targets &amp; account security"
-        onMenuClick={onOpenMenu}
+        kicker="Biometrics &amp; Targets"
+        title="Athlete Profile"
+        subtitle="Calibrate your physical metrics, daily macro targets, and account security"
       />
 
+      {/* Athlete ID Card + BMI Spectrum */}
       <TideParallax offset={10} className="section-gap">
+        <SpotlightCard accent="volt" hoverLift={false}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '1.25rem' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
+              <div
+                style={{
+                  width: 58,
+                  height: 58,
+                  borderRadius: '50%',
+                  background: 'var(--grad-volt)',
+                  color: 'var(--volt-ink)',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  fontWeight: 800,
+                  fontSize: '1.2rem'
+                }}
+              >
+                {getInitials(form.name)}
+              </div>
+              <div>
+                <h2 style={{ fontSize: '1.35rem', fontWeight: 800 }}>{form.name || 'Athlete'}</h2>
+                <div style={{ fontSize: '0.84rem', color: 'var(--text-secondary)' }}>{form.email}</div>
+                <span className="badge badge-primary" style={{ marginTop: '0.35rem', textTransform: 'capitalize' }}>
+                  {(form.fitnessGoals || 'maintenance').replace(/_/g, ' ')}
+                </span>
+              </div>
+            </div>
+
+            <div style={{ minWidth: '240px', flex: '0 1 360px' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
+                <span className="kpi-label">BMI Spectrum</span>
+                <span className="mono" style={{ fontWeight: 800, fontSize: '1.15rem', color: 'var(--emerald)' }}>
+                  {bmiResult ? <><AnimatedNumber value={parseFloat(bmiResult.bmi)} decimals={1} /> • {bmiResult.cat}</> : '--'}
+                </span>
+              </div>
+              <div className="bmi-spectrum">
+                {bmiNum && (
+                  <motion.div
+                    className="bmi-marker"
+                    initial={{ left: '50%' }}
+                    animate={{ left: `${bmiMarkerPct}%` }}
+                    transition={{ type: 'spring', stiffness: 200, damping: 22 }}
+                  />
+                )}
+              </div>
+              <div className="mono" style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.68rem', color: 'var(--text-muted)' }}>
+                <span>18.5</span>
+                <span>Healthy (18.5–24.9)</span>
+                <span>30+</span>
+              </div>
+            </div>
+          </div>
+        </SpotlightCard>
+      </TideParallax>
+
+      {/* Biometric Calibration Form */}
+      <TideReveal className="section-gap">
         <SpotlightCard hoverLift={false}>
           <div className="card-header">
             <div className="card-title">
-              <span className="card-title-icon"><HeartPulse size={16} /></span>
-              Biometric Profile &amp; Goals
+              <span className="card-title-icon"><HeartPulse size={15} /></span>
+              Calibrate Metrics &amp; Targets
             </div>
             <label style={{ display: 'inline-flex', alignItems: 'center', gap: '0.45rem', margin: 0, cursor: 'pointer' }}>
               <input
@@ -267,7 +329,7 @@ function ProfileContent({ onOpenMenu }) {
 
             <div className="form-row">
               <div className="form-group">
-                <label htmlFor="fitnessGoals">Fitness Goal</label>
+                <label htmlFor="fitnessGoals">Training Objective</label>
                 <select id="fitnessGoals" value={form.fitnessGoals} onChange={update('fitnessGoals')}>
                   <option value="weight_loss">Weight Loss</option>
                   <option value="muscle_gain">Muscle Gain</option>
@@ -277,95 +339,57 @@ function ProfileContent({ onOpenMenu }) {
                 </select>
               </div>
               <div className="form-group">
-                <label htmlFor="dailyWaterTarget">Daily Water Goal (glasses)</label>
-                <input
-                  type="number"
-                  id="dailyWaterTarget"
-                  min="1"
-                  max="24"
-                  value={form.dailyWaterTarget}
-                  onChange={update('dailyWaterTarget')}
-                />
+                <label htmlFor="dailyWaterTarget">Daily Water Target (glasses)</label>
+                <input type="number" id="dailyWaterTarget" min="1" max="24" value={form.dailyWaterTarget} onChange={update('dailyWaterTarget')} />
               </div>
             </div>
 
             <div className="form-row">
               <div className="form-group">
-                <label>Daily Calorie Target</label>
-                <input
-                  type="number"
-                  min="1000"
-                  max="6000"
-                  value={form.dailyCalorieTarget}
-                  onChange={update('dailyCalorieTarget')}
-                  readOnly={autoRecalc}
-                />
+                <label>Daily Calories</label>
+                <input type="number" min="1000" max="6000" value={form.dailyCalorieTarget} onChange={update('dailyCalorieTarget')} readOnly={autoRecalc} />
               </div>
               <div className="form-group">
-                <label>Protein Target (g)</label>
-                <input
-                  type="number"
-                  min="20"
-                  max="400"
-                  value={form.dailyProteinTarget}
-                  onChange={update('dailyProteinTarget')}
-                  readOnly={autoRecalc}
-                />
+                <label>Protein (g)</label>
+                <input type="number" min="20" max="400" value={form.dailyProteinTarget} onChange={update('dailyProteinTarget')} readOnly={autoRecalc} />
               </div>
               <div className="form-group">
-                <label>Carbs Target (g)</label>
-                <input
-                  type="number"
-                  min="20"
-                  max="600"
-                  value={form.dailyCarbsTarget}
-                  onChange={update('dailyCarbsTarget')}
-                  readOnly={autoRecalc}
-                />
+                <label>Carbs (g)</label>
+                <input type="number" min="20" max="600" value={form.dailyCarbsTarget} onChange={update('dailyCarbsTarget')} readOnly={autoRecalc} />
               </div>
               <div className="form-group">
-                <label>Fat Target (g)</label>
-                <input
-                  type="number"
-                  min="15"
-                  max="250"
-                  value={form.dailyFatTarget}
-                  onChange={update('dailyFatTarget')}
-                  readOnly={autoRecalc}
-                />
+                <label>Fat (g)</label>
+                <input type="number" min="15" max="250" value={form.dailyFatTarget} onChange={update('dailyFatTarget')} readOnly={autoRecalc} />
               </div>
             </div>
 
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.75rem' }}>
               <button type="button" className="btn btn-outline" onClick={calculateBMI}>
-                <Calculator size={16} /> Calculate BMI
+                <Calculator size={15} /> Preview BMI
               </button>
               <button type="submit" className="btn" disabled={saving}>
-                {saving ? <><Loader2 size={16} /> Saving...</> : <><Save size={16} /> Update Profile</>}
+                {saving ? <><Loader2 size={15} className="spin-icon" /> Saving...</> : <><Save size={15} /> Save Profile</>}
               </button>
             </div>
           </form>
         </SpotlightCard>
-      </TideParallax>
+      </TideReveal>
+
+      <TideHorizonDivider />
 
       <div className="bento-two">
-        <TideReveal delay={0.05}>
+        <TideReveal delay={0.04}>
           <SpotlightCard accent="emerald" hoverLift={false}>
             <div className="card-header">
               <div className="card-title">
-                <span className="card-title-icon"><LineChart size={16} /></span>
-                BMI Telemetry &amp; History
+                <span className="card-title-icon"><LineChart size={15} /></span>
+                BMI Trend
               </div>
-              {bmiResult && (
-                <span className="badge badge-success mono">
-                  <AnimatedNumber value={parseFloat(bmiResult.bmi)} decimals={1} /> • {bmiResult.cat}
-                </span>
-              )}
             </div>
 
             {bmiChartPoints.length === 0 ? (
               <p style={{ textAlign: 'center', padding: '2.5rem 1rem', color: 'var(--text-secondary)' }}>
-                Enter your height &amp; weight above and log body check-ins in Reports to graph BMI over time.
+                Save height &amp; weight and log check-ins in Reports to chart BMI history.
               </p>
             ) : (
               <div className="chart-container" style={{ height: '240px' }}>
@@ -378,18 +402,18 @@ function ProfileContent({ onOpenMenu }) {
           </SpotlightCard>
         </TideReveal>
 
-        <TideReveal delay={0.1}>
+        <TideReveal delay={0.08}>
           <SpotlightCard accent="amber" hoverLift={false}>
             <div className="card-header">
               <div className="card-title">
-                <span className="card-title-icon"><Lock size={16} /></span>
-                Account Security
+                <span className="card-title-icon"><Shield size={15} /></span>
+                Security &amp; Password
               </div>
             </div>
 
             <form onSubmit={handlePasswordUpdate}>
               <div className="form-group">
-                <label>Current Password (leave blank if Google-only account)</label>
+                <label>Current Password (blank if Google-only)</label>
                 <input
                   type="password"
                   placeholder="Enter current password"
@@ -418,7 +442,7 @@ function ProfileContent({ onOpenMenu }) {
                 />
               </div>
               <button type="submit" className="btn btn-outline" disabled={pwSaving}>
-                {pwSaving ? <><Loader2 size={15} /> Updating...</> : <><Lock size={15} /> Change Password</>}
+                {pwSaving ? <><Loader2 size={15} className="spin-icon" /> Updating...</> : <><Lock size={15} /> Update Password</>}
               </button>
             </form>
           </SpotlightCard>
